@@ -9,6 +9,7 @@ import { notificationsRouter } from './routes/notifications';
 import { patientsRouter, referenceRouter } from './routes/patients';
 import { schedulingRouter } from './routes/appointments';
 import { portalRouter } from './routes/portal';
+import { clinicalRouter } from './routes/clinical';
 import { audit } from './services/audit';
 
 export function createApp() {
@@ -39,6 +40,7 @@ export function createApp() {
   app.use('/api/reference', referenceRouter);
   app.use('/api/scheduling', schedulingRouter);
   app.use('/api/portal', portalRouter);
+  app.use('/api/clinical', clinicalRouter);
   app.use('/api', (_req, res) => { res.status(404).json({ error: 'Not found' }); });
   app.use(errorHandler);
   return app;

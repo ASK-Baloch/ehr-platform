@@ -14,7 +14,7 @@ import { chargeCard, refundCard } from '../services/payments';
 import { sendEmail } from '../services/mailer';
 import { sendSms } from '../services/sms';
 import { emitToUser } from '../services/realtime';
-import { invoicePdf, receiptPdf, claimPdf } from '../services/billing-pdf';
+import { invoicePdf, receiptPdf, thermalReceiptPdf, claimPdf } from '../services/billing-pdf';
 import { DEFAULT_FEES, FeeItem } from '../data/fees';
 import { asyncHandler, HttpError, parse } from '../utils/http';
 
@@ -298,7 +298,8 @@ billingRouter.get('/payments/:id/receipt.pdf', asyncHandler(async (req, res) => 
   const inv = await invoiceOr404(pay.invoice_id);
   if (!canSeeInvoice(req, inv)) throw new HttpError(403, 'Not allowed');
   res.type('application/pdf');
-  await receiptPdf(pay, invJson(inv), res);
+  if (req.query.format === 'thermal') await thermalReceiptPdf(pay, invJson(inv), res); // spec 2.5.2 80 mm printers
+  else await receiptPdf(pay, invJson(inv), res);
 }));
 
 /* ---------- Refunds (F-073) ---------- */

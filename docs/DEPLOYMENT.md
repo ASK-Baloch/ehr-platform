@@ -70,6 +70,14 @@ Sign in, turn on two-factor sign-in under **My account**, then create the other 
 
 Each user picks English, Urdu or Spanish from the language menu in the top bar.
 
+### File storage (photos, scans, medical images)
+
+By default, uploads are kept in the `uploads` volume. To use cloud storage instead, set `STORAGE_DRIVER=s3` with `S3_BUCKET` and `S3_REGION`, plus credentials (`AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`, or a role). Other S3-compatible services such as Cloudflare R2, Wasabi or MinIO also need `S3_ENDPOINT`. Files are encrypted by the app before upload, so the bucket never holds readable patient data. Keep the bucket private, turn on versioning, and for US data sign a BAA with the provider. Switching drivers does not move existing files: copy the `uploads` volume into the bucket (same paths, under `S3_PREFIX`) first.
+
+### Printers
+
+Payment receipts print on regular paper (Receipt) or on 80 mm thermal receipt printers (Thermal), from the invoice screen. Set the thermal printer's paper size to 80 mm and margins to none.
+
 ## 5. Backups and restore (F-079, N-012)
 
 - A backup runs every day at `backup.hour` (default 2 AM, local time). Each one is a `pg_dump`, gzipped and encrypted with AES-256-GCM, kept in the `backups` volume for `retention.backup_days` (default 30 days).

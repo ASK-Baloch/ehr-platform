@@ -58,6 +58,7 @@ export default function Login() {
       <Button type="submit" className="w-full" disabled={busy}>{mfaToken ? t('verify') : t('signIn')}</Button>
       {mfaToken && <button type="button" className="w-full text-sm text-slate-600 hover:underline" onClick={() => { setMfaToken(null); setCode('') }}>{t('backToSignIn')}</button>}
     </form>
-    <p className="mt-6 text-center text-xs text-slate-500">Authorized use only. All access to patient information is logged.</p>
+    <p className="mt-4 text-center text-sm">Patient? <Link to="/register" className="text-brand-600 hover:underline">Create a portal account</Link></p>
+    <p className="mt-4 text-center text-xs text-slate-500">Authorized use only. All access to patient information is logged.</p>
   </AuthShell>
 }

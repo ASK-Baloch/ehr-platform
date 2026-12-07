@@ -56,3 +56,13 @@ portalRouter.post('/register', limiter, asyncHandler(async (req, res) => {
 portalRouter.get('/config', asyncHandler(async (_req, res) => {
   res.json({ self_registration_enabled: await getSetting('portal.self_registration_enabled'), facility: await getSetting('facility.name') });
 }));
+
+/** The signed-in patient's own chart summary. */
+import { authenticate } from '../middleware/auth';
+import { EmergencyContact, PatientAllergy, PatientInsurance } from '../models';
+portalRouter.get('/me', authenticate, asyncHandler(async (req, res) => {
+  if (!req.user!.patient_id) throw new HttpError(404, 'No patient record is linked to this account');
+  const p: any = await Patient.findByPk(req.user!.patient_id, { attributes: { exclude: ['ssn_enc'] }, include: [PatientAllergy, PatientInsurance, EmergencyContact] });
+  await audit(req, { action: 'PORTAL_RECORD_VIEWED', entityType: 'Patient', entityId: p.patient_id, patientId: p.patient_id });
+  res.json(p);
+}));

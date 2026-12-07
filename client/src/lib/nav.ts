@@ -2,7 +2,12 @@
 export interface NavItem { to: string; labelKey: string; perms?: string[]; roles?: string[] }
 
 export const NAV: NavItem[] = [
-  { to: '/dashboard', labelKey: 'dashboard' },
+  { to: '/dashboard', labelKey: 'dashboard', roles: ['super_admin', 'hospital_admin', 'doctor', 'nurse', 'receptionist', 'pharmacist', 'lab_technician'] },
+  { to: '/portal', labelKey: 'myHealth', roles: ['patient'] },
+  { to: '/patients', labelKey: 'patients', perms: ['patients.view'] },
+  { to: '/appointments', labelKey: 'appointments', perms: ['appointments.manage', 'patients.view_clinical'] },
+  { to: '/queue', labelKey: 'queue', perms: ['appointments.manage', 'patients.view_clinical'] },
+  { to: '/availability', labelKey: 'availability', perms: ['availability.manage'] },
   { to: '/admin/users', labelKey: 'users', perms: ['users.manage'] },
   { to: '/admin/roles', labelKey: 'roles', perms: ['users.manage', 'roles.manage'] },
   { to: '/admin/departments', labelKey: 'departments', perms: ['departments.manage'] },

@@ -11,6 +11,15 @@ import Roles from './pages/admin/Roles'
 import Departments from './pages/admin/Departments'
 import Settings from './pages/admin/Settings'
 import AuditLogs from './pages/admin/AuditLogs'
+import PatientList from './pages/patients/PatientList'
+import RegisterPatient from './pages/patients/RegisterPatient'
+import PatientChart from './pages/patients/PatientChart'
+import Appointments from './pages/scheduling/Appointments'
+import Queue from './pages/scheduling/Queue'
+import QueueDisplay from './pages/scheduling/QueueDisplay'
+import Availability from './pages/scheduling/Availability'
+import PortalHome from './pages/portal/PortalHome'
+import PortalRegister from './pages/portal/PortalRegister'
 import { setUnauthorizedHandler } from './lib/api'
 import { fetchMe, sessionEnded } from './store/auth'
 import { store, useAppDispatch, useAppSelector } from './store'
@@ -25,8 +34,13 @@ function RequireAuth({ children, perms }: { children: ReactNode; perms?: string[
 
 function PublicOnly({ children }: { children: ReactNode }) {
   const { user, status } = useAppSelector((s) => s.auth)
-  if (status === 'ready' && user) return <Navigate to="/dashboard" replace />
+  if (status === 'ready' && user) return <Navigate to={user.role === 'patient' ? '/portal' : '/dashboard'} replace />
   return <>{children}</>
+}
+
+function HomeRedirect() {
+  const user = useAppSelector((s) => s.auth.user)
+  return <Navigate to={user?.role === 'patient' ? '/portal' : '/dashboard'} replace />
 }
 
 setUnauthorizedHandler((reason) => store.dispatch(sessionEnded(reason)))
@@ -39,17 +53,26 @@ export default function App() {
       <Route path="/login" element={<PublicOnly><Login /></PublicOnly>} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/reset-password" element={<ResetPassword />} />
+      <Route path="/register" element={<PublicOnly><PortalRegister /></PublicOnly>} />
+      <Route path="/queue-display" element={<RequireAuth perms={['appointments.manage', 'patients.view_clinical']}><QueueDisplay /></RequireAuth>} />
       <Route element={<RequireAuth><Layout /></RequireAuth>}>
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/account" element={<Account />} />
+        <Route path="/portal" element={<RequireAuth perms={['portal.self']}><PortalHome /></RequireAuth>} />
+        <Route path="/patients" element={<RequireAuth perms={['patients.view']}><PatientList /></RequireAuth>} />
+        <Route path="/patients/new" element={<RequireAuth perms={['patients.register']}><RegisterPatient /></RequireAuth>} />
+        <Route path="/patients/:id" element={<RequireAuth perms={['patients.view']}><PatientChart /></RequireAuth>} />
+        <Route path="/appointments" element={<RequireAuth perms={['appointments.manage', 'patients.view_clinical']}><Appointments /></RequireAuth>} />
+        <Route path="/queue" element={<RequireAuth perms={['appointments.manage', 'patients.view_clinical']}><Queue /></RequireAuth>} />
+        <Route path="/availability" element={<RequireAuth perms={['availability.manage']}><Availability /></RequireAuth>} />
         <Route path="/admin/users" element={<RequireAuth perms={['users.manage']}><Users /></RequireAuth>} />
         <Route path="/admin/roles" element={<RequireAuth perms={['users.manage', 'roles.manage']}><Roles /></RequireAuth>} />
         <Route path="/admin/departments" element={<RequireAuth perms={['departments.manage']}><Departments /></RequireAuth>} />
         <Route path="/admin/settings" element={<RequireAuth perms={['settings.manage']}><Settings /></RequireAuth>} />
         <Route path="/admin/audit" element={<RequireAuth perms={['audit.view']}><AuditLogs /></RequireAuth>} />
-        {['/admin', '/doctor', '/nurse', '/reception', '/pharmacy', '/lab', '/portal'].map((p) => <Route key={p} path={p} element={<Navigate to="/dashboard" replace />} />)}
+        {['/admin', '/doctor', '/nurse', '/reception', '/pharmacy', '/lab'].map((p) => <Route key={p} path={p} element={<Navigate to="/dashboard" replace />} />)}
       </Route>
-      <Route path="*" element={<Navigate to="/dashboard" replace />} />
+      <Route path="*" element={<HomeRedirect />} />
     </Routes>
   </BrowserRouter>
 }

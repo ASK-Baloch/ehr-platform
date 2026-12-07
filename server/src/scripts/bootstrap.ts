@@ -1,12 +1,13 @@
-import { Department, Permission, Role, RolePermission, SystemSetting, User } from '../models';
+import { Department, DocumentationTemplate, DrugInteraction, Medicine, Permission, Role, RolePermission, SystemSetting, User } from '../models';
+import { INTERACTIONS, MEDICINES } from '../data/medicines';
 import { sequelize } from '../db';
 import { PERMISSIONS, ROLES, permissionsForRole } from '../rbac';
 import { DEFAULT_SETTINGS } from '../services/settings';
 import { hashPassword } from '../utils/password';
 
 /** Creates tables and reference data (roles, permissions, settings). Safe to run repeatedly. */
-export async function syncSchema(opts: { force?: boolean } = {}) {
-  await sequelize.sync({ force: !!opts.force });
+export async function syncSchema(opts: { force?: boolean; alter?: boolean } = {}) {
+  await sequelize.sync({ force: !!opts.force, alter: !!opts.alter && !opts.force });
 }
 
 export async function seedReferenceData() {
@@ -23,6 +24,36 @@ export async function seedReferenceData() {
     }
   }
   for (const [key, meta] of Object.entries(DEFAULT_SETTINGS)) await SystemSetting.findOrCreate({ where: { key }, defaults: { key, value: meta.value, description: meta.description } });
+  await seedFormulary();
+  await seedTemplates();
+}
+
+/** Starter drug database and interaction table (F-030, F-064). Class rules expand to every drug pair. */
+export async function seedFormulary() {
+  if (await Medicine.count()) return;
+  const meds: any[] = await Medicine.bulkCreate(MEDICINES.map((m) => ({ ...m, status: 'active' })));
+  const resolve = (ref: string) => ref.startsWith('class:') ? meds.filter((m) => m.drug_class === ref.slice(6)) : meds.filter((m) => m.generic_name === ref);
+  const seen = new Set<string>(); const rows: any[] = [];
+  for (const i of INTERACTIONS) {
+    for (const a of resolve(i.a)) for (const b of resolve(i.b)) {
+      if (a.medicine_id === b.medicine_id) continue;
+      const [x, y] = [a.medicine_id, b.medicine_id].sort((p, q) => p - q);
+      if (seen.has(`${x}-${y}`)) continue; seen.add(`${x}-${y}`);
+      rows.push({ medicine_a_id: x, medicine_b_id: y, severity: i.severity, description: i.description });
+    }
+  }
+  await DrugInteraction.bulkCreate(rows);
+}
+
+export async function seedTemplates() {
+  if (await DocumentationTemplate.count()) return;
+  await DocumentationTemplate.bulkCreate([
+    { name: 'General follow-up', subjective: 'Chief complaint:\nHistory of present illness:\nReview of systems:', objective: 'General appearance:\nExam:', assessment: '', plan: 'Medications:\nFollow-up:' },
+    { name: 'Upper respiratory infection', subjective: 'Cough/congestion/sore throat for __ days. Fever: \nSick contacts:', objective: 'Pharynx:\nTympanic membranes:\nLungs: clear to auscultation bilaterally', assessment: 'Acute upper respiratory infection (J06.9)', plan: 'Supportive care, fluids, return if worse or fever > 3 days.' },
+    { name: 'Hypertension follow-up', subjective: 'Home BP readings:\nMedication adherence:\nSide effects:', objective: 'BP:\nHeart:\nEdema:', assessment: 'Essential hypertension (I10)', plan: 'Continue current regimen. Labs: BMP. Follow-up 3 months.' },
+    { name: 'Diabetes follow-up', subjective: 'Glucose log:\nHypoglycemia episodes:\nDiet/exercise:', objective: 'Foot exam:\nWeight/BMI:', assessment: 'Type 2 diabetes mellitus (E11.9)', plan: 'HbA1c, lipid panel, urine microalbumin. Eye exam referral if due.' },
+    { name: 'Well child visit', specialty: 'Pediatrics', subjective: 'Feeding:\nSleep:\nDevelopment milestones:', objective: 'Growth parameters plotted on growth chart.\nExam:', assessment: 'Routine child health exam (Z00.129)', plan: 'Immunizations per CDC schedule. Anticipatory guidance.' },
+  ]);
 }
 
 export async function seedDemoData(password: string) {

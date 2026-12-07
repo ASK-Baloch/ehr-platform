@@ -234,7 +234,9 @@ export const DocumentationTemplate = def('DocumentationTemplate', { // + F-060
 export const ClinicalNote = def('ClinicalNote', {
   note_id: id(), visit_id: fk(), author_user_id: fk(),
   subjective: { type: T.TEXT }, objective: { type: T.TEXT }, assessment: { type: T.TEXT }, plan: { type: T.TEXT },
-  note_type: { ...str(30, false), defaultValue: 'SOAP' }, // + SOAP | progress | nursing
+  note_type: { ...str(30, false), defaultValue: 'SOAP' }, // + SOAP | progress | nursing | addendum
+  addendum_of: fk(true), // + corrections to finalized notes are addenda
+  template_id: fk(true), // + F-060
   status: { ...str(20, false), defaultValue: 'draft' }, // + draft | final (finalized notes are locked)
   finalized_at: { type: T.DATE }, // +
   follow_up_at: { type: T.DATE }, // + F-036
@@ -244,6 +246,10 @@ export const Medicine = def('Medicine', {
   generic_name: str(120, false), brand_name: str(120), strength: str(50), dosage_form: str(50),
   barcode: { ...str(60), unique: true },
   rxnorm_code: str(20), // +
+  drug_class: str(60), // + used for allergy cross-checks and class interactions (F-031, F-064)
+  pediatric_caution: { type: T.BOOLEAN, allowNull: false, defaultValue: false }, // + F-039
+  geriatric_caution: { type: T.BOOLEAN, allowNull: false, defaultValue: false }, // + F-039 (Beers criteria)
+  status: { ...str(20, false), defaultValue: 'active' }, // +
   default_dosage: str(80), default_frequency: str(80), max_daily_dose: str(80), // + F-030
   unit_cost: { type: T.DECIMAL(10, 2) }, unit_price: { type: T.DECIMAL(10, 2) }, // + F-074
   is_taxable: { type: T.BOOLEAN, allowNull: false, defaultValue: false }, // + F-066
@@ -433,6 +439,15 @@ for (const m of [VitalSign, ClinicalNote, Prescription, LabOrder, MedicalImage, 
 }
 Visit.hasOne(DischargeSummary, { foreignKey: 'visit_id' }); belongs(DischargeSummary, Visit, 'visit_id');
 belongs(VitalSign, User, 'recorded_by', 'recorder');
+belongs(MedicalImage, User, 'uploaded_by', 'uploader');
+belongs(Referral, User, 'referred_by', 'referrer');
+belongs(Referral, User, 'referred_to_user_id', 'referredToUser');
+belongs(CarePlan, User, 'author_user_id', 'author');
+belongs(MedicationAdministration, User, 'administered_by', 'nurse');
+belongs(DischargeSummary, User, 'doctor_user_id', 'doctor');
+belongs(ProblemListItem, User, 'recorded_by', 'recorder');
+belongs(Immunization, User, 'administered_by', 'administrator');
+belongs(PatientMedication, Medicine, 'medicine_id');
 belongs(ClinicalNote, User, 'author_user_id', 'author');
 belongs(Prescription, User, 'doctor_user_id', 'doctor');
 Prescription.hasMany(PrescriptionItem, { foreignKey: 'prescription_id', as: 'items' }); belongs(PrescriptionItem, Prescription, 'prescription_id');

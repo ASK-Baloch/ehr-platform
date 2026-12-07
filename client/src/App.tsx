@@ -18,6 +18,7 @@ import Appointments from './pages/scheduling/Appointments'
 import Queue from './pages/scheduling/Queue'
 import QueueDisplay from './pages/scheduling/QueueDisplay'
 import Availability from './pages/scheduling/Availability'
+import Encounter from './pages/clinical/Encounter'
 import PortalHome from './pages/portal/PortalHome'
 import PortalRegister from './pages/portal/PortalRegister'
 import { setUnauthorizedHandler } from './lib/api'
@@ -64,6 +65,7 @@ export default function App() {
         <Route path="/patients/:id" element={<RequireAuth perms={['patients.view']}><PatientChart /></RequireAuth>} />
         <Route path="/appointments" element={<RequireAuth perms={['appointments.manage', 'patients.view_clinical']}><Appointments /></RequireAuth>} />
         <Route path="/queue" element={<RequireAuth perms={['appointments.manage', 'patients.view_clinical']}><Queue /></RequireAuth>} />
+        <Route path="/visits/:id" element={<RequireAuth perms={['patients.view_clinical', 'portal.self']}><Encounter /></RequireAuth>} />
         <Route path="/availability" element={<RequireAuth perms={['availability.manage']}><Availability /></RequireAuth>} />
         <Route path="/admin/users" element={<RequireAuth perms={['users.manage']}><Users /></RequireAuth>} />
         <Route path="/admin/roles" element={<RequireAuth perms={['users.manage', 'roles.manage']}><Roles /></RequireAuth>} />

@@ -240,6 +240,7 @@ export const ClinicalNote = def('ClinicalNote', {
   status: { ...str(20, false), defaultValue: 'draft' }, // + draft | final (finalized notes are locked)
   finalized_at: { type: T.DATE }, // +
   follow_up_at: { type: T.DATE }, // + F-036
+  follow_up_reminded_at: { type: T.DATE }, // + 1.5.6 patient follow-up communication
 });
 export const Medicine = def('Medicine', {
   medicine_id: id(),
@@ -406,11 +407,36 @@ export const Notification = def('Notification', {
 export const Message = def('Message', { // + 1.5.6 Inter-department messaging
   message_id: id(), sender_user_id: fk(), recipient_user_id: fk(true), department_id: fk(true),
   patient_id: fk(true), subject: str(200), body: { type: T.TEXT, allowNull: false }, read_at: { type: T.DATE },
+  priority: { ...str(20, false), defaultValue: 'normal' }, // + normal | urgent
+  thread_id: str(40), // + groups department fan-out copies and replies
 }, { updatedAt: false });
 export const OutboundMessage = def('OutboundMessage', { // + log of SMS/email sent (F-043, F-072)
   outbound_id: id(), channel: str(10, false), recipient: str(150, false), subject: str(200), body: { type: T.TEXT, allowNull: false },
   status: str(20, false), related_type: str(40), related_id: str(40), error: { type: T.TEXT },
+  attempts: { type: T.INTEGER, allowNull: false, defaultValue: 1 }, // + UC-22 alt 1: retry failed deliveries
+  last_attempt_at: { type: T.DATE }, // +
 }, { updatedAt: false });
+
+/* ---------- Phase 6 additions: compliance, security monitoring, reporting ---------- */
+export const SecurityAlert = def('SecurityAlert', { // + F-085, UC-21
+  alert_id: id(), rule: str(40, false), severity: str(10, false), // low | medium | high
+  user_id: fk(true), ip_address: str(45), summary: { type: T.TEXT, allowNull: false }, details: { type: T.JSONB },
+  dedupe_key: { ...str(160, false), unique: true },
+  status: { ...str(20, false), defaultValue: 'open' }, // open | acknowledged | resolved | false_positive
+  reviewed_by: fk(true), reviewed_at: { type: T.DATE }, review_notes: { type: T.TEXT },
+}, { indexes: [{ fields: ['status'] }] });
+export const BackupRecord = def('BackupRecord', { // + F-079, N-012
+  backup_id: id(), file_name: str(200, false), kind: { ...str(20, false), defaultValue: 'scheduled' }, // scheduled | manual
+  status: str(20, false), size_bytes: { type: T.BIGINT }, sha256: str(64), started_at: { type: T.DATE, allowNull: false }, finished_at: { type: T.DATE },
+  error: { type: T.TEXT }, requested_by: fk(true), deleted_at: { type: T.DATE },
+}, { updatedAt: false });
+export const SavedReport = def('SavedReport', { // + 1.5.5 Custom report generation
+  report_id: id(), name: str(120, false), dataset: str(40, false), params: { type: T.JSONB, allowNull: false },
+  owner_user_id: fk(), is_shared: { type: T.BOOLEAN, allowNull: false, defaultValue: false },
+});
+export const JobRun = def('JobRun', { // + last run of each background job (retention, backups, scans), for compliance reports
+  job: { type: T.STRING(60), primaryKey: true }, last_run_at: { type: T.DATE }, last_status: str(20), last_result: { type: T.JSONB },
+});
 
 /* ---------- Associations ---------- */
 const belongs = (child: M, parent: M, foreignKey: string, as?: string) => {
@@ -480,6 +506,11 @@ belongs(InvoiceItem, Medicine, 'medicine_id'); belongs(Expense, User, 'recorded_
 Payment.hasMany(Refund, { foreignKey: 'payment_id' }); belongs(Refund, Payment, 'payment_id');
 belongs(Expense, Department, 'department_id'); belongs(Budget, Department, 'department_id');
 belongs(Notification, User, 'user_id');
+belongs(SecurityAlert, User, 'user_id'); belongs(SecurityAlert, User, 'reviewed_by', 'reviewer');
+belongs(BackupRecord, User, 'requested_by', 'requester');
+belongs(SavedReport, User, 'owner_user_id', 'owner');
+belongs(PrivacyConsent, User, 'recorded_by', 'recorder');
 belongs(Message, User, 'sender_user_id', 'sender'); belongs(Message, User, 'recipient_user_id', 'recipient');
+belongs(Message, Department, 'department_id'); belongs(Message, Patient, 'patient_id');
 
 export { sequelize };

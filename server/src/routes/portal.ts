@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { Op } from 'sequelize';
 import { z } from 'zod';
 import { sequelize } from '../db';
-import { MedicalRecord, Patient, Role, User } from '../models';
+import { MedicalRecord, Patient, Role, User, PrivacyConsent } from '../models';
 import { audit } from '../services/audit';
 import { getSetting } from '../services/settings';
 import { asyncHandler, HttpError, parse } from '../utils/http';
@@ -47,6 +47,8 @@ portalRouter.post('/register', limiter, asyncHandler(async (req, res) => {
     const user: any = await User.create({ username: body.email, email: body.email, full_name: patient.full_name, role_id: role.role_id,
       password_hash: await hashPassword(body.password), password_changed_at: new Date(), status: 'active', phone: patient.phone }, { transaction: t });
     await patient.update({ user_id: user.user_id }, { transaction: t });
+    // F-082: accepting the privacy notice at sign-up is recorded as a consent event.
+    await PrivacyConsent.create({ patient_id: patient.patient_id, consent_type: 'hipaa_npp', is_granted: true, recorded_at: new Date(), recorded_by: user.user_id, notes: 'Accepted during portal sign-up' }, { transaction: t });
     return { user, patient };
   });
   await audit(req, { userId: result.user.user_id, action: 'PORTAL_SELF_REGISTERED', entityType: 'Patient', entityId: result.patient.patient_id, patientId: result.patient.patient_id, details: { linked_existing: !!body.existing } });

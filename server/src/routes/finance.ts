@@ -1,4 +1,5 @@
-import { Router, Response } from 'express';
+import { Router } from 'express';
+import { sendCsv } from '../utils/csv';
 import { Op } from 'sequelize';
 import { z } from 'zod';
 import { Budget, Department, Expense, Invoice, InvoiceItem, Payment, Refund, User } from '../models';
@@ -18,12 +19,6 @@ const cents = (x: number) => Math.round(x * 100) / 100;
 const num = (x: any) => (x == null ? 0 : Number(x));
 const tz = () => getSetting<string>('facility.timezone');
 
-function sendCsv(res: Response, name: string, rows: Record<string, unknown>[]) {
-  const cols = Object.keys(rows[0] ?? {});
-  const esc = (v: unknown) => (v == null ? '' : /[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v));
-  res.type('text/csv').setHeader('Content-Disposition', `attachment; filename="${name}.csv"`);
-  res.send([cols.join(','), ...rows.map((r) => cols.map((c) => esc(r[c])).join(','))].join('\n'));
-}
 async function range(q: any) {
   const zone = await tz();
   const to = String(q.to ?? todayLocal(zone)); const from = String(q.from ?? addDays(to, -29));

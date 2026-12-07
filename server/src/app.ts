@@ -14,6 +14,9 @@ import { labRouter } from './routes/lab';
 import { pharmacyRouter } from './routes/pharmacy';
 import { billingRouter } from './routes/billing';
 import { financeRouter } from './routes/finance';
+import { reportsRouter } from './routes/reports';
+import { complianceRouter } from './routes/compliance';
+import { messagesRouter } from './routes/messages';
 import { audit } from './services/audit';
 
 export function createApp() {
@@ -29,9 +32,13 @@ export function createApp() {
 
   // F-077: every state-changing request is recorded, in addition to the specific audit events written by each route.
   app.use('/api', (req, res, next) => {
-    if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method) && !req.path.startsWith('/auth/login')) {
+    const write = ['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method);
+    if (!req.path.startsWith('/auth/login')) {
       res.on('finish', () => {
-        if (res.statusCode >= 400) void audit(req, { action: `${req.method} ${req.baseUrl}${req.route?.path ?? req.path}`, entityType: 'Request', success: false, details: { status: res.statusCode } });
+        // Failed writes, and every refused read (403), feed the audit trail and the suspicious-access rules (F-085).
+        if ((write && res.statusCode >= 400) || res.statusCode === 403) {
+          void audit(req, { action: `${req.method} ${req.originalUrl.split('?')[0].slice(0, 100)}`, entityType: 'Request', success: false, details: { status: res.statusCode } });
+        }
       });
     }
     next();
@@ -49,6 +56,9 @@ export function createApp() {
   app.use('/api/pharmacy', pharmacyRouter);
   app.use('/api/billing', billingRouter);
   app.use('/api/finance', financeRouter);
+  app.use('/api/reports', reportsRouter);
+  app.use('/api/compliance', complianceRouter);
+  app.use('/api/messages', messagesRouter);
   app.use('/api', (_req, res) => { res.status(404).json({ error: 'Not found' }); });
   app.use(errorHandler);
   return app;

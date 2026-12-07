@@ -18,7 +18,7 @@ export default function QueueDisplay() {
       {data.filter((d) => d.queue.length).map(({ doctor, queue }) => <section key={doctor.user_id} className="rounded-2xl bg-slate-800 p-6">
         <h2 className="mb-4 text-2xl font-semibold">{doctor.full_name}</h2>
         <ol className="space-y-3 text-2xl">{queue.slice(0, 6).map((q: any, i: number) => <li key={i} className={`flex justify-between rounded-lg px-4 py-3 ${q.status === 'in_progress' ? 'bg-green-600' : 'bg-slate-700'}`}>
-          <span><b className="mr-3 font-mono">#{q.queue_number}</b>{q.label}</span><span>{q.status === 'in_progress' ? 'Now' : `~${q.estimated_wait_minutes} min`}</span></li>)}</ol>
+          <span><b className="me-3 font-mono">#{q.queue_number}</b>{q.label}</span><span>{q.status === 'in_progress' ? 'Now' : `~${q.estimated_wait_minutes} min`}</span></li>)}</ol>
       </section>)}
     </div>
   </div>

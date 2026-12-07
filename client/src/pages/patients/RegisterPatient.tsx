@@ -47,7 +47,7 @@ export default function RegisterPatient() {
     <PageHeader title="Register patient" subtitle="A unique 8-digit MRN is assigned when you save" />
     <Alert>{error}</Alert>
     {dups && <Alert tone="amber"><p className="font-medium">Possible duplicate patient:</p>
-      <ul className="my-2 list-disc pl-5">{dups.map((d) => <li key={d.patient_id}><a className="underline" href={`/patients/${d.patient_id}`} target="_blank">{d.full_name}</a> · MRN {d.mrn} · DOB {d.date_of_birth}{d.phone ? ' · ' + d.phone : ''}</li>)}</ul>
+      <ul className="my-2 list-disc ps-5">{dups.map((d) => <li key={d.patient_id}><a className="underline" href={`/patients/${d.patient_id}`} target="_blank">{d.full_name}</a> · MRN {d.mrn} · DOB {d.date_of_birth}{d.phone ? ' · ' + d.phone : ''}</li>)}</ul>
       <div className="flex gap-2"><Button type="button" size="sm" onClick={() => submit(null, true)}>Not the same person, register anyway</Button><Button type="button" size="sm" variant="secondary" onClick={() => setDups(null)}>Go back</Button></div></Alert>}
     <Card title="Demographics">
       <div className="grid gap-4 sm:grid-cols-3">

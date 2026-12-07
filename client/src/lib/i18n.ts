@@ -1,7 +1,9 @@
 import i18n from 'i18next'
 import { initReactI18next } from 'react-i18next'
 
-// N-015: English + Spanish (US adaptation of the spec's English + Urdu).
+// N-015: English + Urdu (spec) and Spanish (US market). Urdu switches the layout to right-to-left.
+export const RTL = new Set(['ur'])
+export const LANGUAGES: [string, string][] = [['en', 'English'], ['ur', 'اردو'], ['es', 'Español']]
 const resources = {
   en: { translation: {
     appName: 'EHR', signIn: 'Sign in', signOut: 'Sign out', username: 'Username or email', password: 'Password', rememberMe: 'Remember me',
@@ -25,7 +27,21 @@ const resources = {
     idleWarning: 'Su sesión se cerrará en {{seconds}} segundos por inactividad.', stayLoggedIn: 'Seguir conectado',
     sessionTimedOut: 'Se cerró su sesión tras 15 minutos de inactividad.', welcome: 'Bienvenido(a), {{name}}', language: 'Idioma',
   } },
+  ur: { translation: {
+    appName: 'EHR', signIn: 'سائن ان کریں', signOut: 'سائن آؤٹ', username: 'صارف نام یا ای میل', password: 'پاس ورڈ', rememberMe: 'مجھے یاد رکھیں',
+    forgotPassword: 'پاس ورڈ بھول گئے؟', verificationCode: 'تصدیقی کوڈ', verify: 'تصدیق کریں', backToSignIn: 'سائن ان پر واپس جائیں',
+    sendResetLink: 'ری سیٹ لنک بھیجیں', newPassword: 'نیا پاس ورڈ', confirmPassword: 'پاس ورڈ کی تصدیق کریں', setPassword: 'پاس ورڈ محفوظ کریں',
+    dashboard: 'ڈیش بورڈ', users: 'صارفین', roles: 'کردار اور اجازتیں', departments: 'شعبے اور وارڈز', settings: 'ترتیبات',
+    auditLogs: 'آڈٹ لاگز', account: 'میرا اکاؤنٹ', notifications: 'اطلاعات', markAllRead: 'سب کو پڑھا ہوا نشان زد کریں', noNotifications: 'کوئی اطلاع نہیں',
+    myHealth: 'میری صحت', patients: 'مریض', appointments: 'ملاقاتیں', queue: 'قطار', availability: 'دستیابی', lab: 'لیبارٹری', labOrders: 'لیب ورک لسٹ', dispensing: 'ادویات کی فراہمی', inventory: 'اسٹاک', margins: 'ادویات کا منافع', billing: 'بلنگ', finance: 'مالیات', reports: 'رپورٹس', messages: 'پیغامات', compliance: 'سیکیورٹی اور تعمیل', sendAlert: 'الرٹ بھیجیں',
+    save: 'محفوظ کریں', cancel: 'منسوخ کریں', create: 'بنائیں', edit: 'ترمیم کریں', search: 'تلاش کریں', status: 'حیثیت', actions: 'اقدامات',
+    idleWarning: 'غیرفعالیت کی وجہ سے آپ {{seconds}} سیکنڈ میں سائن آؤٹ ہو جائیں گے۔', stayLoggedIn: 'سائن ان رہیں',
+    sessionTimedOut: '15 منٹ کی غیرفعالیت کے بعد آپ کو سائن آؤٹ کر دیا گیا۔', welcome: 'خوش آمدید، {{name}}', language: 'زبان',
+  } },
 }
 
 i18n.use(initReactI18next).init({ resources, lng: localStorage.getItem('lang') ?? 'en', fallbackLng: 'en', interpolation: { escapeValue: false } })
+const applyDir = (l: string) => { document.documentElement.lang = l; document.documentElement.dir = RTL.has(l) ? 'rtl' : 'ltr' }
+applyDir(i18n.language)
+i18n.on('languageChanged', applyDir)
 export default i18n

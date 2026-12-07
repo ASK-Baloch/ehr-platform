@@ -4,6 +4,7 @@ import { openBlob } from '../../lib/download'
 import { useCan } from '../../store'
 import { Alert, Badge, Button, Card, Input, PageHeader, Select, Table } from '../../components/ui'
 import { ColumnBars, RankBars, Stat, TrendChart } from '../../components/Charts'
+import { usd } from '../billing/billing-lib'
 
 /** Reporting & analytics (spec 1.5.5, UC-19): clinical dashboard, disease trends, operations, custom reports, de-identified extract. */
 const d = (offset: number) => { const x = new Date(); x.setDate(x.getDate() + offset); return x.toLocaleDateString('en-CA') }
@@ -83,8 +84,8 @@ function Trends({ from, to, onError }: { from: string; to: string; onError: (e: 
     {!r ? <p className="text-sm text-slate-500">Loading…</p> : r.series.length === 0 ? <Card><p className="text-sm text-slate-500">No diagnoses recorded in this period.</p></Card> : <>
       <Card><TrendChart title={`New diagnoses per ${period} for the most common ICD-10 categories`} labels={r.periods.map(lbl)} series={r.series.map((s: any) => ({ name: `${s.code} ${s.name}`, values: s.points }))} /></Card>
       <Card title="Data table"><div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Scrollable table"><table className="min-w-full text-sm">
-        <thead><tr className="border-b text-left"><th className="px-2 py-1">Category</th>{r.periods.map((p: string) => <th key={p} className="px-2 py-1 text-right font-medium">{period === 'month' ? monthLabel(p) : short(p)}</th>)}<th className="px-2 py-1 text-right">Total</th><th className="px-2 py-1 text-right">Patients</th></tr></thead>
-        <tbody>{r.series.map((s: any) => <tr key={s.code} className="border-b"><td className="px-2 py-1">{s.code} {s.name}</td>{s.points.map((v: number, i: number) => <td key={i} className="px-2 py-1 text-right">{v}</td>)}<td className="px-2 py-1 text-right font-medium">{s.total}</td><td className="px-2 py-1 text-right">{s.patients}</td></tr>)}</tbody>
+        <thead><tr className="border-b text-start"><th className="px-2 py-1">Category</th>{r.periods.map((p: string) => <th key={p} className="px-2 py-1 text-end font-medium">{period === 'month' ? monthLabel(p) : short(p)}</th>)}<th className="px-2 py-1 text-end">Total</th><th className="px-2 py-1 text-end">Patients</th></tr></thead>
+        <tbody>{r.series.map((s: any) => <tr key={s.code} className="border-b"><td className="px-2 py-1">{s.code} {s.name}</td>{s.points.map((v: number, i: number) => <td key={i} className="px-2 py-1 text-end">{v}</td>)}<td className="px-2 py-1 text-end font-medium">{s.total}</td><td className="px-2 py-1 text-end">{s.patients}</td></tr>)}</tbody>
       </table></div></Card>
       <Card title="Patients by age group and gender" actions={r.suppressed_cells > 0 && <Badge tone="amber">{r.suppressed_cells} small group(s) hidden</Badge>}>
         <Table rowKey={(x: any) => `${x.code}-${x.age_group}-${x.gender}`} rows={r.demographics} empty="No data" columns={[
@@ -98,7 +99,6 @@ function Operations({ from, to, onError }: { from: string; to: string; onError: 
   const r = useReport('/reports/operations', { from, to }, onError)
   if (!r) return <p className="text-sm text-slate-500">Loading…</p>
   const a = r.appointments
-  const usd = (x: number) => `$${Number(x).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
   return <div className="space-y-4">
     <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-6">
       <Stat label="Appointments" value={a.total} hint={`${a.walk_ins} walk-ins`} />
@@ -148,7 +148,7 @@ function Custom({ from, to, onError }: { from: string; to: string; onError: (e: 
       <div className="flex items-end gap-2 border-t pt-3"><Input label="Save as" value={name} onChange={(e) => setName(e.target.value)} placeholder="Report name" /><Button type="button" variant="secondary" onClick={save}>Save</Button></div>
     </form>
       {saved.length > 0 && <div className="mt-4 border-t pt-3"><h3 className="mb-1 text-sm font-medium">Saved reports</h3><ul className="space-y-1 text-sm">{saved.map((s) => <li key={s.report_id} className="flex items-center justify-between gap-2">
-        <button className="truncate text-left text-brand-700 underline" onClick={() => { setDs(s.params.dataset); setGroup(s.params.group_by); setMetrics(s.params.metrics); setAnon(s.params.anonymize !== false) }}>{s.name}</button>
+        <button className="truncate text-start text-brand-700 underline" onClick={() => { setDs(s.params.dataset); setGroup(s.params.group_by); setMetrics(s.params.metrics); setAnon(s.params.anonymize !== false) }}>{s.name}</button>
         <button className="text-xs text-slate-500" aria-label={`Delete ${s.name}`} onClick={async () => { await api.delete(`/reports/saved/${s.report_id}`).catch((e) => onError(errorMessage(e))); loadSaved() }}>Delete</button></li>)}</ul></div>}
     </Card>
     <Card title={out ? `${def?.label ?? ''}: ${out.rows.length} row(s)` : 'Result'} actions={out?.suppressed_cells > 0 && <Badge tone="amber">{out.suppressed_cells} small value(s) hidden</Badge>}>

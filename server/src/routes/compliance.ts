@@ -161,7 +161,7 @@ async function complianceSummary(q: any) {
   const tls = process.env.TLS_TERMINATION === 'nginx' || process.env.COOKIE_SECURE !== 'false';
   const backupAgeH = lastBackup ? (Date.now() - new Date(lastBackup.started_at).getTime()) / 3_600_000 : null;
   const pct = (a: number, b: number) => (b ? Math.round((100 * a) / b) : 0);
-  type Check = { area: string; requirement: string; status: 'pass' | 'warn' | 'fail'; detail: string };
+  type Check = { framework?: string; area: string; requirement: string; status: 'pass' | 'warn' | 'fail'; detail: string };
   const checks: Check[] = [
     { area: 'Access control', requirement: 'Unique user IDs, role-based access (164.312(a)(1))', status: 'pass', detail: `${users.active_staff} active staff accounts, permissions enforced per role` },
     { area: 'Access control', requirement: 'Automatic logoff (164.312(a)(2)(iii))', status: 'pass', detail: `Sessions end after ${config.idleTimeoutMinutes} minutes idle` },
@@ -177,11 +177,25 @@ async function complianceSummary(q: any) {
     { area: 'Privacy', requirement: 'Consent to treatment on file', status: pct(consents.treatment, consents.patients) >= 95 ? 'pass' : 'warn', detail: `${consents.treatment}/${consents.patients} patients (${pct(consents.treatment, consents.patients)}%)` },
     { area: 'Network', requirement: 'IP-based access restriction (F-081)', status: settings.ip_allowlist ? 'pass' : 'warn', detail: settings.ip_allowlist ? `${settings.ip_allowlist} allowed network rule(s) for staff sign-in` : 'No staff IP allowlist configured' },
   ];
+  const frameworks = await getSetting<string[]>('compliance.frameworks');
+  const hipaa = frameworks.includes('HIPAA') ? checks.map((c) => ({ framework: 'HIPAA', ...c })) : [];
+  // Pakistan (client SRS constraint 7): PECA 2016, PMDC ethics, healthcare-commission record standards and the
+  // Personal Data Protection Bill (not yet enacted; checked as good practice). Not legal advice.
+  const encryptionDetail = checks.find((c) => c.requirement.startsWith('Encryption at rest'))!.detail;
+  const pk: Check[] = frameworks.includes('PK') ? [
+    { framework: 'Pakistan', area: 'Access control', requirement: 'PECA 2016 s.3–5: prevent unauthorized access to information systems and data', status: users.dormant_90d || openAlerts.n ? 'warn' : 'pass', detail: `Role-based access, ${config.maxFailedLogins}-attempt lockout, ${openAlerts.n} open security alert(s), ${users.dormant_90d} dormant account(s)` },
+    { framework: 'Pakistan', area: 'Confidentiality', requirement: 'Constitution Art. 14 and PMDC Code of Ethics: patient confidentiality', status: 'pass', detail: `Every access to a patient record is logged (${events.patient_record_events} events in period) and patients can see who viewed their record` },
+    { framework: 'Pakistan', area: 'Medical records', requirement: 'Healthcare commission standards (e.g. PHC MSDS, IHRA 2018): complete, retained medical records', status: !settings.backup_enabled || backupAgeH == null ? 'fail' : 'pass', detail: `Patient records are kept permanently; ${lastBackup ? `last backup ${usDate(lastBackup.started_at)}` : 'no backup yet'}` },
+    { framework: 'Pakistan', area: 'Consent', requirement: 'Personal Data Protection Bill: consent recorded before processing', status: pct(consents.treatment, consents.patients) >= 95 ? 'pass' : 'warn', detail: `${consents.treatment}/${consents.patients} patients have consent to treatment on file; consent changes are timestamped` },
+    { framework: 'Pakistan', area: 'Data subject rights', requirement: 'Personal Data Protection Bill: access to and copy of own data', status: 'pass', detail: 'Patients download their record (PDF and FHIR) and their access history in the portal' },
+    { framework: 'Pakistan', area: 'Security', requirement: 'Personal Data Protection Bill: security of personal data and breach detection', status: tls ? 'pass' : 'fail', detail: `${encryptionDetail}; suspicious access is detected and alerted` },
+  ] : [];
+  checks.splice(0, checks.length, ...hipaa, ...pk);
   return {
     from, to, generated_at: new Date().toISOString(),
     users, events, alerts, open_alerts: openAlerts.n,
     backups: { last_success: lastBackup ? { at: lastBackup.started_at, file: lastBackup.file_name, size_bytes: Number(lastBackup.size_bytes) } : null, retained: bk.retained, failed_in_period: bk.failed },
-    consents, deliveries: deliv, settings, jobs: jobs.map((j) => ({ job: j.job, last_run_at: j.last_run_at, last_status: j.last_status })), checks,
+    frameworks, consents, deliveries: deliv, settings, jobs: jobs.map((j) => ({ job: j.job, last_run_at: j.last_run_at, last_status: j.last_status })), checks,
     summary: { pass: checks.filter((c) => c.status === 'pass').length, warn: checks.filter((c) => c.status === 'warn').length, fail: checks.filter((c) => c.status === 'fail').length },
   };
 }
@@ -190,16 +204,16 @@ complianceRouter.get('/report', requirePermission('compliance.manage', 'audit.vi
   const r = await complianceSummary(req.query);
   const format = String(req.query.format ?? 'json');
   await audit(req, { action: format === 'json' ? 'REPORT_VIEWED' : 'REPORT_EXPORTED', entityType: 'Report', entityId: 'compliance', details: { from: r.from, to: r.to, format } });
-  if (format === 'csv') return sendCsv(res, `compliance-${r.from}-to-${r.to}`, r.checks);
+  if (format === 'csv') return sendCsv(res, `compliance-${r.from}-to-${r.to}`, r.checks, ['framework', 'area', 'requirement', 'status', 'detail']);
   if (format === 'pdf') {
     res.type('application/pdf').setHeader('Content-Disposition', `inline; filename="compliance-${r.from}-to-${r.to}.pdf"`);
-    const doc = new PDFDocument({ size: 'LETTER', margin: 50, info: { Title: 'HIPAA compliance report' } });
-    await pdfHeader(doc, 'HIPAA Security & Privacy Compliance Report');
+    const doc = new PDFDocument({ size: 'LETTER', margin: 50, info: { Title: 'Compliance report' } });
+    await pdfHeader(doc, `${r.frameworks.map((f: string) => (f === 'PK' ? 'Pakistan' : f)).join(' & ')} Security & Privacy Compliance Report`);
     pdfKv(doc, [['Period', `${usDate(r.from)} – ${usDate(r.to)}`], ['Generated', usDate(r.generated_at)], ['Result', `${r.summary.pass} pass, ${r.summary.warn} need attention, ${r.summary.fail} fail`]]);
     pdfSection(doc, 'Safeguard checks');
     for (const c of r.checks) {
       doc.font('Helvetica-Bold').fontSize(9).fillColor(c.status === 'pass' ? '#1a7f37' : c.status === 'warn' ? '#9a6700' : '#cf222e').text(`[${c.status.toUpperCase()}] `, { continued: true })
-        .fillColor('black').text(`${c.area}: ${c.requirement}`);
+        .fillColor('black').text(`${c.framework ? c.framework + ' · ' : ''}${c.area}: ${c.requirement}`);
       doc.font('Helvetica').fontSize(9).fillColor('#444').text(c.detail, { indent: 12 }).fillColor('black').moveDown(0.3);
     }
     pdfSection(doc, 'Activity in period');
@@ -209,7 +223,7 @@ complianceRouter.get('/report', requirePermission('compliance.manage', 'audit.vi
     pdfSection(doc, 'Security alerts');
     if (!r.alerts.length) doc.fontSize(9).text('No suspicious access patterns detected in this period.');
     for (const a of r.alerts) doc.fontSize(9).text(`${a.rule.replace('_', ' ')} (${a.severity}) — ${a.status}: ${a.n}`);
-    doc.moveDown().fontSize(8).fillColor('#666').text('This report summarizes technical safeguards recorded by the system. It supports, but does not replace, the organization\'s HIPAA risk analysis and policies.');
+    doc.moveDown().fontSize(8).fillColor('#666').text('This report summarizes technical safeguards recorded by the system. It supports, but does not replace, the organization\'s own risk analysis, policies and legal advice.');
     await pdfFinish(doc, res);
     return;
   }

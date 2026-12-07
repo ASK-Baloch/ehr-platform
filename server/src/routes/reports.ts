@@ -193,7 +193,7 @@ export const DATASETS: Record<string, Dataset> = {
   invoices: {
     label: 'Invoices', perm: 'finance.view', from: `invoice inv JOIN patient p ON p.patient_id = inv.patient_id`, date: 'inv.issued_at', patient: 'p.patient_id',
     dims: { ...PERIOD_DIMS('inv.issued_at'), status: ['Status', 'inv.status'], ...DEMO_DIMS },
-    metrics: { count: ['Invoices', 'COUNT(*)::int'], billed: ['Billed ($)', 'COALESCE(SUM(inv.total),0)::float'], tax: ['Sales tax ($)', 'COALESCE(SUM(inv.tax_total),0)::float'] }, countMetrics: ['count'],
+    metrics: { count: ['Invoices', 'COUNT(*)::int'], billed: ['Billed', 'COALESCE(SUM(inv.total),0)::float'], tax: ['Tax (sales tax / GST)', 'COALESCE(SUM(inv.tax_total),0)::float'] }, countMetrics: ['count'],
   },
 };
 

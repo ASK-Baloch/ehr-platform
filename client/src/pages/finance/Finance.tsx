@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { api, errorMessage } from '../../lib/api'
 import { useCan } from '../../store'
 import { Alert, Badge, Button, Card, Input, Modal, PageHeader, Select, Table, fmtDate } from '../../components/ui'
-import { usd } from '../billing/billing-lib'
+import { usd, taxLabel } from '../billing/billing-lib'
 
 /** 1.5.4 finance: daily/weekly reports (F-071), sales tax (F-075), expenses and budgets. */
 const d = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10)
@@ -20,7 +20,7 @@ function Bars({ rows, label }: { rows: { period: string; value: number }[]; labe
   const ticks = [0, max / 2, max]
   return <figure className="relative">
     <figcaption className="mb-1 text-sm font-medium text-[#191919]">{label}</figcaption>
-    <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label={label} onMouseLeave={() => setHover(null)}>
+    <svg style={{ direction: 'ltr' }} viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label={label} onMouseLeave={() => setHover(null)}>
       {ticks.map((t) => <g key={t}><line x1={P.l} x2={W - P.r} y1={y(t)} y2={y(t)} stroke="#e5e7eb" /><text x={P.l - 4} y={y(t) + 3} fontSize={9} textAnchor="end" fill="#666">{usd(t).replace('.00', '')}</text></g>)}
       {rows.map((r, i) => { const x = P.l + i * step + 1; const h = H - P.b - y(Math.max(0, r.value)); return <g key={r.period} onMouseEnter={() => setHover(i)}>
         <rect x={x - 1} y={P.t} width={step} height={H - P.t - P.b} fill="transparent" />
@@ -54,7 +54,7 @@ export default function Finance() {
 
   return <div className="space-y-4">
     <PageHeader title="Finance" />
-    <div role="tablist" className="flex gap-1 border-b">{([['report', 'Revenue & collections'], ['tax', 'Sales tax'], ['expenses', 'Expenses'], ['budgets', 'Budgets']] as const).map(([k, l]) =>
+    <div role="tablist" className="flex gap-1 border-b">{([['report', 'Revenue & collections'], ['tax', taxLabel()], ['expenses', 'Expenses'], ['budgets', 'Budgets']] as const).map(([k, l]) =>
       <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`-mb-px border-b-2 px-4 py-2 text-sm ${tab === k ? 'border-brand-600 font-medium text-brand-700' : 'border-transparent text-slate-600'}`}>{l}</button>)}</div>
     {tab !== 'budgets' && <div className="flex flex-wrap items-end gap-3"><Input label="From" type="date" value={from} onChange={(e) => setFrom(e.target.value)} /><Input label="To" type="date" value={to} onChange={(e) => setTo(e.target.value)} />
       {tab === 'report' && <Select label="Group by" value={period} onChange={(e) => setPeriod(e.target.value)}><option value="daily">Day</option><option value="weekly">Week</option></Select>}
@@ -84,12 +84,12 @@ export default function Finance() {
         <Card><div className="text-sm text-slate-500">Gross sales</div><div className="text-2xl font-semibold">{usd(tax.summary.gross_sales)}</div></Card>
         <Card><div className="text-sm text-slate-500">Taxable sales</div><div className="text-2xl font-semibold">{usd(tax.summary.taxable_sales)}</div></Card>
         <Card><div className="text-sm text-slate-500">Non-taxable (medical services)</div><div className="text-2xl font-semibold">{usd(tax.summary.non_taxable_sales)}</div></Card>
-        <Card><div className="text-sm text-slate-500">Sales tax collected</div><div className="text-2xl font-semibold">{usd(tax.summary.tax_collected)}</div></Card>
+        <Card><div className="text-sm text-slate-500">{taxLabel()} collected</div><div className="text-2xl font-semibold">{usd(tax.summary.tax_collected)}</div></Card>
       </div>
       <Table rows={tax.rows} rowKey={(r: any) => r.tax_rate_percent} empty="No taxable sales in this range" columns={[
         { key: 'r', header: 'Rate', render: (r: any) => `${r.tax_rate_percent}%` }, { key: 'l', header: 'Lines', render: (r: any) => r.lines },
         { key: 's', header: 'Taxable sales', render: (r: any) => usd(r.taxable_sales) }, { key: 't', header: 'Tax collected', render: (r: any) => usd(r.tax_collected) }]} />
-      <p className="text-xs text-slate-500">Most medical services are exempt from state sales tax; taxable lines are usually over-the-counter items. Confirm rates with your state's revenue department.</p></>}
+      <p className="text-xs text-slate-500">{/gst/i.test(taxLabel()) ? 'Check which services are taxable and the current GST/sales tax rates with FBR and your provincial revenue authority.' : "Most medical services are exempt from state sales tax; taxable lines are usually over-the-counter items. Confirm rates with your state's revenue department."}</p></>}
 
     {tab === 'expenses' && <Table rows={expenses} rowKey={(e: any) => e.expense_id} empty="No expenses in this range" columns={[
       { key: 'd', header: 'Date', render: (e: any) => fmtDate(e.incurred_on) }, { key: 'c', header: 'Category', render: (e: any) => e.category }, { key: 'dp', header: 'Department', render: (e: any) => e.Department?.name ?? 'Facility-wide' },

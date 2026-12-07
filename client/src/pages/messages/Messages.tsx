@@ -35,7 +35,7 @@ export default function Messages() {
           className={`-mb-px border-b-2 px-3 py-1.5 text-sm ${box === b ? 'border-brand-600 font-medium text-brand-700' : 'border-transparent text-slate-600'}`}>{b === 'inbox' ? `Inbox${unread ? ` (${unread})` : ''}` : 'Sent'}</button>)}</div>
         {rows.length === 0 && <p className="p-3 text-sm text-slate-500">No messages.</p>}
         <ul className="divide-y">{rows.map((m) => <li key={m.message_id}>
-          <button onClick={() => setParams({ thread: m.thread_id })} className={`w-full px-2 py-2 text-left text-sm hover:bg-slate-50 ${threadId === m.thread_id ? 'bg-brand-50' : ''}`}>
+          <button onClick={() => setParams({ thread: m.thread_id })} className={`w-full px-2 py-2 text-start text-sm hover:bg-slate-50 ${threadId === m.thread_id ? 'bg-brand-50' : ''}`}>
             <div className="flex items-center justify-between gap-2">
               <span className={box === 'inbox' && !m.read_at ? 'font-semibold' : ''}>{box === 'inbox' ? m.sender?.full_name : m.department_id ? `${m.Department?.name} (${m.recipients})` : m.recipient?.full_name}</span>
               <span className="shrink-0 text-xs text-slate-500">{fmtDateTime(m.created_at)}</span></div>

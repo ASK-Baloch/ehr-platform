@@ -80,7 +80,7 @@ export default function ClinicalTab({ patientId, dob }: { patientId: number; dob
           xFormat={(x) => new Date(x).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: '2-digit' })}
           series={[{ name: t.test.test_name, color: SERIES_COLORS[0], points: t.points.map((p: any) => ({ x: new Date(p.at).getTime(), y: p.value, label: new Date(p.at).toLocaleString('en-US') + (p.critical ? ' · CRITICAL' : p.abnormal ? ' · abnormal' : '') })) }]} />)}
       </div>}
-      {labs.orders.length === 0 ? <p className="text-sm text-slate-500">No lab orders</p> : <table className="w-full text-sm"><thead><tr className="text-left text-xs uppercase text-slate-500"><th className="py-1">Date</th><th>Test</th><th>Status</th><th>Result</th><th>Reference</th><th></th></tr></thead>
+      {labs.orders.length === 0 ? <p className="text-sm text-slate-500">No lab orders</p> : <table className="w-full text-sm"><thead><tr className="text-start text-xs uppercase text-slate-500"><th className="py-1">Date</th><th>Test</th><th>Status</th><th>Result</th><th>Reference</th><th></th></tr></thead>
         <tbody>{labs.orders.map((o) => <tr key={o.lab_order_id} className="border-t"><td className="py-1.5">{fmtDate(o.ordered_at)}</td><td>{o.LabTest.test_name}</td>
           <td><Badge tone={STATUS_TONE[o.status]}>{o.status.replace('_', ' ')}</Badge></td><td><ResultCell o={o.status === 'completed' ? o : { ...o, LabResult: null }} /></td>
           <td className="text-xs text-slate-500">{o.LabTest.reference_range ?? ''}</td>
@@ -93,7 +93,7 @@ export default function ClinicalTab({ patientId, dob }: { patientId: number; dob
         {edit.kind === 'problems' && <>
           <div className="grid grid-cols-3 gap-3"><Input label="ICD-10-CM *" value={edit.row.icd10_code} onChange={(e) => set('icd10_code', e.target.value.toUpperCase())} required />
             <div className="col-span-2"><Input label="Description *" value={edit.row.description} onChange={(e) => set('description', e.target.value)} required /></div></div>
-          {icd.length > 0 && <ul className="max-h-40 overflow-auto rounded border text-sm">{icd.map((c) => <li key={c.code}><button type="button" className="w-full px-2 py-1 text-left hover:bg-slate-50"
+          {icd.length > 0 && <ul className="max-h-40 overflow-auto rounded border text-sm">{icd.map((c) => <li key={c.code}><button type="button" className="w-full px-2 py-1 text-start hover:bg-slate-50"
             onClick={() => { setEdit({ ...edit, row: { ...edit.row, icd10_code: c.code, description: c.description } }); setIcd([]) }}><span className="font-mono">{c.code}</span> {c.description}</button></li>)}</ul>}
           <div className="grid grid-cols-3 gap-3"><Select label="Status" value={edit.row.status} onChange={(e) => set('status', e.target.value)}>{['active', 'resolved', 'inactive'].map((s) => <option key={s}>{s}</option>)}</Select>
             <Input label="Onset" type="date" value={edit.row.onset_date} onChange={(e) => set('onset_date', e.target.value)} />

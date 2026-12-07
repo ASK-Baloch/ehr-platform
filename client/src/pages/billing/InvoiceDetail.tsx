@@ -4,7 +4,7 @@ import { api, errorMessage } from '../../lib/api'
 import { openBlob } from '../../lib/download'
 import { useCan } from '../../store'
 import { Alert, Badge, Button, Card, Input, Modal, PageHeader, Select, Table, fmtDate, fmtDateTime } from '../../components/ui'
-import { CLAIM_TONE, CardTokenField, InvoiceStatus, usd } from './billing-lib'
+import { CLAIM_TONE, CardTokenField, InvoiceStatus, usd, taxLabel } from './billing-lib'
 
 /** UC-18: settle an invoice — payments (F-067), receipts (F-068), insurance claims (F-070), refunds (F-073), reminders (F-072). */
 export default function InvoiceDetail() {
@@ -53,8 +53,8 @@ export default function InvoiceDetail() {
         { key: 'q', header: 'Qty', render: (i: any) => i.quantity }, { key: 'p', header: 'Price', render: (i: any) => usd(i.unit_price) },
         { key: 'ds', header: 'Discount', render: (i: any) => Number(i.discount_amount) ? `-${usd(i.discount_amount)} (${Number(i.discount_percent)}%)` : '' },
         { key: 't', header: 'Tax', render: (i: any) => Number(i.tax_amount) ? `${usd(i.tax_amount)} (${Number(i.tax_percent)}%)` : '' }, { key: 'a', header: 'Amount', render: (i: any) => usd(i.line_total) }]} />
-      <dl className="ml-auto mt-3 grid max-w-xs grid-cols-2 gap-1 text-sm"><dt>Subtotal</dt><dd className="text-right">{usd(inv.subtotal)}</dd><dt>Discounts</dt><dd className="text-right">-{usd(inv.discount_total)}</dd>
-        <dt>Sales tax</dt><dd className="text-right">{usd(inv.tax_total)}</dd><dt className="font-semibold">Total</dt><dd className="text-right font-semibold">{usd(inv.total)}</dd></dl>
+      <dl className="ms-auto mt-3 grid max-w-xs grid-cols-2 gap-1 text-sm"><dt>Subtotal</dt><dd className="text-end">{usd(inv.subtotal)}</dd><dt>Discounts</dt><dd className="text-end">-{usd(inv.discount_total)}</dd>
+        <dt>{taxLabel()}</dt><dd className="text-end">{usd(inv.tax_total)}</dd><dt className="font-semibold">Total</dt><dd className="text-end font-semibold">{usd(inv.total)}</dd></dl>
       {inv.notes && <p className="mt-2 text-sm text-slate-600">Notes: {inv.notes}</p>}
       {inv.status === 'void' && <p className="mt-2 text-sm text-red-700">Void: {inv.void_reason}</p>}
     </Card>
@@ -72,7 +72,7 @@ export default function InvoiceDetail() {
       <div className="space-y-3">{Object.values(claims).map((c: any) => <div key={c.claim_id} className="rounded-md border p-3 text-sm">
         <div className="flex flex-wrap items-center gap-2"><b className="font-mono">{c.claim_number ?? `Draft claim ${c.claim_id}`}</b><Badge tone={CLAIM_TONE[c.status]}>{c.status.replace('_', ' ')}</Badge>
           <span className="text-slate-600">{c.PatientInsurance?.provider_name} · member {c.PatientInsurance?.policy_number} · claimed {usd(c.claim_amount)}{c.approved_amount != null ? ` · approved ${usd(c.approved_amount)}` : ''}</span>
-          <span className="ml-auto flex gap-1">
+          <span className="ms-auto flex gap-1">
             <Button size="sm" variant="ghost" onClick={() => openBlob(`/billing/claims/${c.claim_id}/pdf`)}>Claim form</Button>
             {['draft', 'denied'].includes(c.status) && <Button size="sm" onClick={() => run(() => api.post(`/billing/claims/${c.claim_id}/submit`), 'Claim submitted.')}>Submit</Button>}
             {c.status === 'submitted' && <Button size="sm" onClick={() => { setError(null); setDecision({ claim: c, status: 'approved', approved_amount: String(c.claim_amount), denial_reason: '' }) }}>Record payer decision</Button>}
@@ -80,7 +80,7 @@ export default function InvoiceDetail() {
           </span></div>
         <div className="mt-1 text-slate-600">Diagnoses: {(c.diagnosis_codes ?? []).join(', ') || '—'}</div>
         {c.denial_reason && <div className="text-red-700">Denied: {c.denial_reason}</div>}
-        {c.problems?.length > 0 && <div className="mt-2 rounded border border-amber-300 bg-amber-50 p-2"><b>Needs correction before submitting:</b><ul className="list-disc pl-5">{c.problems.map((p: string) => <li key={p}>{p}</li>)}</ul>
+        {c.problems?.length > 0 && <div className="mt-2 rounded border border-amber-300 bg-amber-50 p-2"><b>Needs correction before submitting:</b><ul className="list-disc ps-5">{c.problems.map((p: string) => <li key={p}>{p}</li>)}</ul>
           <Button size="sm" variant="ghost" onClick={() => { const codes = window.prompt('ICD-10-CM codes, comma separated', (c.diagnosis_codes ?? []).join(', ')); if (codes != null) run(() => api.put(`/billing/claims/${c.claim_id}`, { diagnosis_codes: codes.split(',').map((x) => x.trim()).filter(Boolean) }), 'Claim updated.') }}>Edit diagnosis codes</Button></div>}
       </div>)}</div>
     </Card>}

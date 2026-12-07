@@ -22,7 +22,7 @@ export default function ConsentPanel({ patientId, canEdit, self }: { patientId: 
     <Alert>{error}</Alert><Alert tone="green">{ok}</Alert>
     <Card title={self ? 'Your privacy choices' : 'Privacy consent'}>
       <ul className="divide-y">{data.current.map((c: any) => <li key={c.code} className="flex flex-wrap items-center justify-between gap-2 py-2">
-        <div><div className="text-sm font-medium">{c.label}{c.required && <span className="ml-1 text-xs font-normal text-slate-500">(required for care)</span>}</div>
+        <div><div className="text-sm font-medium">{c.label}{c.required && <span className="ms-1 text-xs font-normal text-slate-500">(required for care)</span>}</div>
           <div className="text-xs text-slate-500">{c.recorded ? `${c.record.is_granted ? 'Granted' : 'Withdrawn'} ${fmtDateTime(c.record.recorded_at)}${c.record.expires_at ? ` · expires ${fmtDate(c.record.expires_at)}` : ''}` : c.defaultGranted ? 'Not recorded — allowed by default' : 'Not recorded'}{c.expired ? ' · expired' : ''}</div></div>
         <div className="flex items-center gap-2">
           <Badge tone={c.granted ? 'green' : c.recorded ? 'red' : 'slate'}>{c.granted ? 'Yes' : c.recorded ? 'No' : 'Not given'}</Badge>

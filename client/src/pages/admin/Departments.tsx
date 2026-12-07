@@ -29,7 +29,7 @@ export default function Departments() {
           <Button size="sm" variant="secondary" onClick={() => { setError(null); setWard({ department_id: d.department_id, name: '', ward_type: '', bed_count: 0, status: 'active' }) }}>Add ward</Button></>}>
         <p className="mb-2 text-sm text-slate-600">{d.description || 'No description'} · {d.staff_count} staff</p>
         {d.Wards?.length ? <ul className="space-y-1 text-sm">{d.Wards.map((w: any) => <li key={w.ward_id} className="flex justify-between rounded bg-slate-50 px-2 py-1">
-          <button className="text-left hover:underline" onClick={() => { setError(null); setWard({ ...w }) }}>{w.name}{w.ward_type ? ` (${w.ward_type})` : ''}</button><span className="text-slate-500">{w.bed_count} beds</span></li>)}</ul>
+          <button className="text-start hover:underline" onClick={() => { setError(null); setWard({ ...w }) }}>{w.name}{w.ward_type ? ` (${w.ward_type})` : ''}</button><span className="text-slate-500">{w.bed_count} beds</span></li>)}</ul>
           : <p className="text-xs text-slate-400">No wards</p>}
       </Card>)}
     </div>

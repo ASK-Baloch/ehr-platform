@@ -2,7 +2,16 @@ import PDFDocument from 'pdfkit';
 import { Writable } from 'stream';
 import { pdfFinish, pdfHeader, pdfKv, pdfSection, usDate } from './pdf';
 
-const usd = (x: any) => `$${Number(x ?? 0).toFixed(2)}`;
+import { getSetting } from './settings';
+
+let currency = 'USD'; let taxLabel = 'Sales tax'; let taxReg = '';
+/** Loads currency and tax wording (US sales tax or Pakistan GST) before each document is drawn. */
+async function loadMoneySettings() {
+  currency = (await getSetting<string>('billing.currency')) || 'USD';
+  taxLabel = (await getSetting<string>('billing.tax_label')) || 'Sales tax';
+  taxReg = (await getSetting<string>('billing.tax_registration_number')) || '';
+}
+const usd = (x: any) => (currency === 'USD' ? '$' + Number(x ?? 0).toFixed(2) : currency + ' ' + Number(x ?? 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
 const footer = (doc: PDFKit.PDFDocument, text = 'Questions about this bill? Contact our billing office. Thank you.') =>
   doc.moveDown(2).fontSize(8).fillColor('#666').text(text).fillColor('black');
 
@@ -14,9 +23,10 @@ function addressBlock(doc: PDFKit.PDFDocument, p: any) {
 
 /** F-065 itemized bill, F-068 unique invoice number. */
 export async function invoicePdf(inv: any, out: Writable) {
+  await loadMoneySettings();
   const doc = new PDFDocument({ size: 'LETTER', margin: 50, info: { Title: inv.invoice_number } });
   await pdfHeader(doc, inv.status === 'draft' ? 'DRAFT INVOICE' : 'Invoice');
-  pdfKv(doc, [['Invoice #', inv.invoice_number], ['Date', usDate(inv.issued_at)], ['Due', usDate(inv.due_date)], ['Status', inv.status.replace('_', ' ')]]);
+  pdfKv(doc, [...(taxReg ? [['Tax registration no.', taxReg] as [string, string]] : []), ['Invoice #', inv.invoice_number], ['Date', usDate(inv.issued_at)], ['Due', usDate(inv.due_date)], ['Status', inv.status.replace('_', ' ')]]);
   doc.moveDown(0.5); addressBlock(doc, inv.Patient);
   pdfSection(doc, 'Items');
   const x = doc.page.margins.left; const cols = [x, x + 250, x + 290, x + 350, x + 400, x + 450];
@@ -26,7 +36,7 @@ export async function invoicePdf(inv: any, out: Writable) {
   for (const it of inv.items) row([`${it.description}${it.cpt_code ? ` [CPT ${it.cpt_code}]` : ''}`, String(it.quantity), usd(it.unit_price), it.discount_amount > 0 ? `-${usd(it.discount_amount)}` : '', it.tax_amount > 0 ? usd(it.tax_amount) : '', usd(it.line_total)]);
   doc.moveDown(0.5).fontSize(10);
   const tot = (k: string, v: string, b = false) => { doc.font(b ? 'Helvetica-Bold' : 'Helvetica').text(`${k}: ${v}`, { align: 'right' }); };
-  tot('Subtotal', usd(inv.subtotal)); if (Number(inv.discount_total)) tot('Discounts', `-${usd(inv.discount_total)}`); tot('Sales tax', usd(inv.tax_total)); tot('Total', usd(inv.total), true);
+  tot('Subtotal', usd(inv.subtotal)); if (Number(inv.discount_total)) tot('Discounts', `-${usd(inv.discount_total)}`); tot(taxLabel, usd(inv.tax_total)); tot('Total', usd(inv.total), true);
   tot('Paid', usd(inv.net_paid)); tot('Balance due', usd(inv.balance), true);
   if ((inv.Payments ?? []).length) {
     pdfSection(doc, 'Payments');
@@ -42,6 +52,7 @@ export async function invoicePdf(inv: any, out: Writable) {
 
 /** F-068 payment receipt. */
 export async function receiptPdf(pay: any, inv: any, out: Writable) {
+  await loadMoneySettings();
   const doc = new PDFDocument({ size: 'LETTER', margin: 50, info: { Title: pay.receipt_number } });
   await pdfHeader(doc, 'Payment Receipt');
   pdfKv(doc, [['Receipt #', pay.receipt_number], ['Date', new Date(pay.paid_at).toLocaleString('en-US')], ['Invoice #', inv.invoice_number], ['Patient', `${inv.Patient.full_name} (MRN ${inv.Patient.mrn})`],
@@ -55,6 +66,7 @@ export async function receiptPdf(pay: any, inv: any, out: Writable) {
 
 /** F-070 claim summary in CMS-1500 field order (for payer portals / clearinghouse entry). */
 export async function claimPdf(c: any, inv: any, p: any, facility: { npi: string; taxId: string }, out: Writable) {
+  await loadMoneySettings();
   const ins = c.PatientInsurance;
   const doc = new PDFDocument({ size: 'LETTER', margin: 50, info: { Title: `Claim ${c.claim_number ?? c.claim_id}` } });
   await pdfHeader(doc, 'Health Insurance Claim Summary (CMS-1500 data)');

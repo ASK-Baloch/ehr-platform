@@ -20,7 +20,7 @@ export default function LabOrderForm({ visitId, onDone }: { visitId: number; onD
     <Alert>{error}</Alert>
     {dups && <div role="alert" className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm">
       <b>Possible duplicate order.</b> Already ordered recently:
-      <ul className="list-disc pl-5">{dups.map((d) => <li key={d.lab_order_id}>{d.test_name} · {fmtDateTime(d.ordered_at)} · {d.status}</li>)}</ul>
+      <ul className="list-disc ps-5">{dups.map((d) => <li key={d.lab_order_id}>{d.test_name} · {fmtDateTime(d.ordered_at)} · {d.status}</li>)}</ul>
       <div className="mt-2 flex gap-2"><Button type="button" size="sm" onClick={(e) => submit(e as any, true)}>Order anyway</Button><Button type="button" size="sm" variant="ghost" onClick={() => setDups(null)}>Review</Button></div>
     </div>}
     <Input label="Find a test (name or LOINC)" value={q} onChange={(e) => setQ(e.target.value)} />

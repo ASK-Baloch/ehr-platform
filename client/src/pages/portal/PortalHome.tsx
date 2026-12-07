@@ -72,7 +72,7 @@ export default function PortalHome() {
       <Card title="My lab results">{labs.length === 0 ? <p className="text-sm text-slate-500">No results yet</p>
         : <ul className="text-sm">{labs.slice(0, 10).map((o: any) => <li key={o.lab_order_id}>{fmtDate(o.LabResult?.completed_at ?? o.ordered_at)} · <b>{o.LabTest.test_name}</b>: {o.LabResult?.result_value ?? ''}{o.LabResult?.result_value && o.LabTest.unit ? ` ${o.LabTest.unit}` : ''}
           {o.LabResult?.is_abnormal && <Badge tone={o.LabResult.is_critical ? 'red' : 'amber'}>{o.LabResult.is_critical ? 'critical' : 'outside range'}</Badge>}
-          {o.LabResult?.report_file_url && <button className="ml-1 text-brand-700 underline" onClick={() => openBlob(`/lab/orders/${o.lab_order_id}/report`)}>report</button>}</li>)}</ul>}</Card>
+          {o.LabResult?.report_file_url && <button className="ms-1 text-brand-700 underline" onClick={() => openBlob(`/lab/orders/${o.lab_order_id}/report`)}>report</button>}</li>)}</ul>}</Card>
       <Card title="My visits">{health.visits.length === 0 ? <p className="text-sm text-slate-500">No visits yet</p>
         : <ul className="text-sm">{health.visits.slice(0, 8).map((v: any) => <li key={v.visit_id}><Link className="text-brand-700 hover:underline" to={`/visits/${v.visit_id}`}>{fmtDate(v.created_at)} · {v.doctor?.full_name ?? v.visit_type}</Link>{v.chief_complaint ? ` — ${v.chief_complaint}` : ''}</li>)}</ul>}</Card>
     </div>}

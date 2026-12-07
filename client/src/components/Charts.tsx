@@ -32,7 +32,7 @@ export function TrendChart({ title, labels, series, height = 220, valueSuffix = 
       {series.length > 1 && <span className="flex flex-wrap gap-3 text-xs font-normal" style={{ color: INK2 }}>{series.map((s, i) =>
         <span key={s.name} className="flex items-center gap-1"><span className="inline-block h-0.5 w-3" style={{ background: CATEGORICAL[i] }} />{s.name}</span>)}</span>}
     </figcaption>
-    <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label={`${title}. Values are listed in the table below.`} onMouseLeave={() => setHover(null)}>
+    <svg style={{ direction: 'ltr' }} viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label={`${title}. Values are listed in the table below.`} onMouseLeave={() => setHover(null)}>
       {ticks.map((t) => <g key={t}><line x1={P.l} x2={W - P.r} y1={y(t)} y2={y(t)} stroke={GRID} />
         <text x={P.l - 6} y={y(t) + 3} fontSize={10} textAnchor="end" fill={INK2}>{Math.round(t * 10) / 10}</text></g>)}
       {n > 0 && <><text x={x(0)} y={H - 8} fontSize={10} fill={INK2}>{labels[0]}</text>
@@ -47,7 +47,7 @@ export function TrendChart({ title, labels, series, height = 220, valueSuffix = 
     </svg>
     {hover != null && <div className="pointer-events-none absolute left-12 top-7 rounded border bg-white px-2 py-1 text-xs shadow" style={{ color: INK }}>
       <div style={{ color: INK2 }}>{labels[hover]}</div>
-      {series.map((s, i) => <div key={s.name}><span className="mr-1 inline-block h-2 w-2 rounded-full" style={{ background: CATEGORICAL[i] }} />{s.name}: <b>{s.values[hover]}{valueSuffix}</b></div>)}
+      {series.map((s, i) => <div key={s.name}><span className="me-1 inline-block h-2 w-2 rounded-full" style={{ background: CATEGORICAL[i] }} />{s.name}: <b>{s.values[hover]}{valueSuffix}</b></div>)}
     </div>}
   </figure>
 }
@@ -81,13 +81,13 @@ export function ColumnBars({ title, rows, height = 160 }: { title: string; rows:
   return <figure className="relative">
     <figcaption className="mb-1 text-sm font-medium" style={{ color: INK }}>{title}</figcaption>
     {rows.every((r) => !r.value) && <p className="text-sm text-slate-500">No data for this period.</p>}
-    {rows.some((r) => r.value) && <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label={title} onMouseLeave={() => setHover(null)}>
+    {rows.some((r) => r.value) && <svg style={{ direction: 'ltr' }} viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label={title} onMouseLeave={() => setHover(null)}>
       {[0, max / 2, max].map((t) => <g key={t}><line x1={P.l} x2={W - P.r} y1={y(t)} y2={y(t)} stroke={GRID} /><text x={P.l - 4} y={y(t) + 3} fontSize={10} textAnchor="end" fill={INK2}>{t}</text></g>)}
       {rows.map((r, i) => { const x0 = P.l + i * step + 1; const h = H - P.b - y(r.value); const rr = Math.min(4, h, bw / 2)
         return <g key={r.label} onMouseEnter={() => setHover(i)}>
           <rect x={x0 - 1} y={P.t} width={step} height={H - P.t - P.b} fill="transparent" />
           {h > 0 && <path d={`M${x0},${H - P.b} v${-(h - rr)} q0,-${rr} ${rr},-${rr} h${bw - 2 * rr} q${rr},0 ${rr},${rr} v${h - rr} z`} fill={hover === i ? '#1b64be' : '#257de0'} />}
-          {(i % Math.ceil(rows.length / 12) === 0) && <text x={x0 + bw / 2} y={H - 8} fontSize={10} textAnchor="middle" fill={INK2}>{r.label}</text>}
+          {(i % Math.ceil(rows.length / 12) === 0) && <text x={i === 0 ? x0 : i === rows.length - 1 ? x0 + bw : x0 + bw / 2} y={H - 8} fontSize={10} textAnchor={i === 0 ? 'start' : i === rows.length - 1 ? 'end' : 'middle'} fill={INK2}>{r.label}</text>}
         </g> })}
     </svg>}
     {hover != null && <div className="pointer-events-none absolute right-2 top-6 rounded border bg-white px-2 py-1 text-xs shadow">{rows[hover].label}: <b>{rows[hover].value}</b></div>}

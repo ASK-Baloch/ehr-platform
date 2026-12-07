@@ -186,10 +186,22 @@ describe('F-084 compliance report', () => {
     expect(r.status).toBe(200);
     expect(r.body.checks.length).toBeGreaterThan(8);
     expect(r.body.checks.find((c: any) => c.requirement.startsWith('Data backup')).status).toBe('pass');
-    expect((await admin.get('/api/compliance/report?format=csv')).text.split('\n')[0]).toBe('area,requirement,status,detail');
+    expect((await admin.get('/api/compliance/report?format=csv')).text.split('\n')[0]).toBe('framework,area,requirement,status,detail');
     const pdf = await admin.get('/api/compliance/report?format=pdf').buffer(true).parse((res, cb) => { const c: Buffer[] = []; res.on('data', (d: Buffer) => c.push(d)); res.on('end', () => cb(null, Buffer.concat(c))); });
     expect(pdf.body.subarray(0, 4).toString()).toBe('%PDF');
     expect((await (await login('dr.smith')).get('/api/compliance/report')).status).toBe(403);
+  });
+  it('adds Pakistan checks and GST wording when configured (client SRS)', async () => {
+    await setSetting('compliance.frameworks', ['HIPAA', 'PK']);
+    await setSetting('billing.tax_label', 'GST'); await setSetting('billing.currency', 'PKR');
+    const admin = await login('admin');
+    const r = await admin.get('/api/compliance/report');
+    expect(r.body.checks.filter((c: any) => c.framework === 'Pakistan').length).toBe(6);
+    expect(r.body.checks.some((c: any) => c.requirement.startsWith('PECA 2016'))).toBe(true);
+    const cfg = await (await login('frontdesk')).get('/api/billing/config');
+    expect(cfg.body).toMatchObject({ tax_label: 'GST', currency: 'PKR' });
+    expect((await admin.get('/api/finance/reports/tax')).body.tax_label).toBe('GST');
+    await setSetting('compliance.frameworks', ['HIPAA']); await setSetting('billing.tax_label', 'Sales tax'); await setSetting('billing.currency', 'USD');
   });
 });
 

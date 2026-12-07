@@ -25,7 +25,7 @@ export default function Roles() {
     <Card>
       <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Scrollable table">
         <table className="min-w-full text-sm">
-          <thead><tr className="border-b"><th className="px-2 py-2 text-left">Permission</th>
+          <thead><tr className="border-b"><th className="px-2 py-2 text-start">Permission</th>
             {roles.map((r) => <th key={r.role_id} className="px-2 py-2 text-center text-xs font-semibold">{r.name}</th>)}</tr></thead>
           <tbody>
             {perms.map((p) => <tr key={p.code} className="border-b border-slate-100">

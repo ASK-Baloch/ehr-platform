@@ -31,7 +31,7 @@ export function LineChart({ title, unit, series, band, xFormat }: { title: strin
       {series.length > 1 && <span className="flex gap-3 text-xs font-normal" style={{ color: INK2 }}>
         {series.map((s) => <span key={s.name} className="flex items-center gap-1"><span className="inline-block h-0.5 w-3" style={{ background: s.color }} />{s.name}</span>)}</span>}
     </figcaption>
-    <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label={`${title} trend`} onMouseLeave={() => setHover(null)}>
+    <svg style={{ direction: 'ltr' }} viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label={`${title} trend`} onMouseLeave={() => setHover(null)}>
       {band && <rect x={PAD.l} width={W - PAD.l - PAD.r} y={sy(band[1])} height={Math.max(0, sy(band[0]) - sy(band[1]))} fill="#f1f5f9" />}
       {ticks.map((t) => <g key={t}><line x1={PAD.l} x2={W - PAD.r} y1={sy(t)} y2={sy(t)} stroke={GRID} strokeWidth={1} />
         <text x={PAD.l - 4} y={sy(t) + 3} textAnchor="end" fontSize={9} fill={INK2}>{t}</text></g>)}
@@ -52,7 +52,7 @@ export function LineChart({ title, unit, series, band, xFormat }: { title: strin
     </svg>
     {hp && <div className="pointer-events-none absolute right-2 top-8 rounded border bg-white px-2 py-1 text-xs shadow" style={{ color: INK }}>
       <div style={{ color: INK2 }}>{hp.label}</div>
-      {series.map((s) => { const p = s.points.find((q) => q.x === hp.x); return p ? <div key={s.name}><span className="mr-1 inline-block h-2 w-2 rounded-full" style={{ background: s.color }} />{s.name}: <b>{p.y}</b> {unit}</div> : null })}
+      {series.map((s) => { const p = s.points.find((q) => q.x === hp.x); return p ? <div key={s.name}><span className="me-1 inline-block h-2 w-2 rounded-full" style={{ background: s.color }} />{s.name}: <b>{p.y}</b> {unit}</div> : null })}
     </div>}
   </figure>
 }

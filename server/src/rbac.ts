@@ -39,6 +39,7 @@ export const PERMISSIONS = {
   // Reporting & communication
   'reports.view': 'View operational and clinical reports',
   'messages.send': 'Send internal messages',
+  'alerts.broadcast': 'Send emergency alerts to staff (code alerts, critical notices)',
   // Patient portal
   'portal.self': 'Patient portal: own records and appointments',
 } as const;
@@ -50,16 +51,16 @@ export const ROLES: Record<string, { name: string; description: string; permissi
   hospital_admin: {
     name: 'Hospital Admin', description: 'Department setup, staff management, operational oversight',
     permissions: ['users.manage', 'departments.manage', 'audit.view', 'compliance.manage', 'patients.view', 'patients.export', 'availability.manage',
-      'appointments.manage', 'pharmacy.inventory', 'finance.view', 'finance.manage', 'reports.view', 'messages.send', 'consent.manage'],
+      'appointments.manage', 'pharmacy.inventory', 'finance.view', 'finance.manage', 'reports.view', 'messages.send', 'consent.manage', 'alerts.broadcast'],
   },
   doctor: {
     name: 'Doctor', description: 'Diagnoses, prescriptions, SOAP notes, lab orders, e-signatures',
     permissions: ['patients.view', 'patients.view_clinical', 'patients.export', 'vitals.record', 'notes.write', 'prescriptions.write', 'lab.order',
-      'images.upload', 'discharge.write', 'availability.manage', 'reports.view', 'messages.send'],
+      'images.upload', 'discharge.write', 'availability.manage', 'reports.view', 'messages.send', 'alerts.broadcast'],
   },
   nurse: {
     name: 'Nurse / Paramedic', description: 'Records vitals, administers medications, updates care plans',
-    permissions: ['patients.view', 'patients.view_clinical', 'vitals.record', 'nursing.write', 'images.upload', 'messages.send'],
+    permissions: ['patients.view', 'patients.view_clinical', 'vitals.record', 'nursing.write', 'images.upload', 'messages.send', 'alerts.broadcast'],
   },
   receptionist: {
     name: 'Receptionist', description: 'Patient registration, appointment scheduling, billing',

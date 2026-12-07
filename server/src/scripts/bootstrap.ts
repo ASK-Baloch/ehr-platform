@@ -11,8 +11,25 @@ export async function syncSchema(opts: { force?: boolean; alter?: boolean } = {}
   await sequelize.sync({ force: !!opts.force, alter: !!opts.alter && !opts.force });
 }
 
+/**
+ * Runs on server start (unless DB_AUTO_MIGRATE=false): brings tables up to date with the models and adds new
+ * reference data, so upgrades don't need a manual `db:sync`. An advisory lock stops replicas racing each other.
+ */
+export async function migrateOnStart() {
+  // The lock lives in its own transaction (one pooled connection) for as long as the migration runs.
+  await sequelize.transaction(async (t) => {
+    await sequelize.query("SELECT pg_advisory_xact_lock(hashtext('ehr:migrate'))", { transaction: t });
+    await syncSchema({ alter: true });
+    await seedReferenceData();
+  });
+}
+
 export async function seedReferenceData() {
-  for (const [code, description] of Object.entries(PERMISSIONS)) await Permission.findOrCreate({ where: { code }, defaults: { code, description } });
+  const added = new Set<string>();
+  for (const [code, description] of Object.entries(PERMISSIONS)) {
+    const [, created] = await Permission.findOrCreate({ where: { code }, defaults: { code, description } });
+    if (created) added.add(code);
+  }
   const perms: any[] = await Permission.findAll();
   const permId = new Map(perms.map((p) => [p.code, p.permission_id]));
   for (const [code, r] of Object.entries(ROLES)) {
@@ -22,6 +39,10 @@ export async function seedReferenceData() {
     if (existing === 0 || code === 'super_admin') {
       await RolePermission.destroy({ where: { role_id: role.role_id } });
       await RolePermission.bulkCreate(permissionsForRole(code).map((c) => ({ role_id: role.role_id, permission_id: permId.get(c) })));
+    } else {
+      // Permissions introduced by an upgrade go to the roles that have them by default.
+      const fresh = permissionsForRole(code).filter((c) => added.has(c));
+      if (fresh.length) await RolePermission.bulkCreate(fresh.map((c) => ({ role_id: role.role_id, permission_id: permId.get(c) })), { ignoreDuplicates: true });
     }
   }
   for (const [key, meta] of Object.entries(DEFAULT_SETTINGS)) await SystemSetting.findOrCreate({ where: { key }, defaults: { key, value: meta.value, description: meta.description } });

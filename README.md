@@ -24,6 +24,27 @@ Demo users: superadmin, admin, dr.smith, dr.lee, nurse.kim, frontdesk, pharmacis
 cd server && npm test   # needs the ehr_test database
 ```
 
+## Deploy
+
+See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md): Docker Compose with PostgreSQL, Redis, two API replicas and Nginx (TLS 1.3). Tables update automatically when the API starts. Create the first admin with `create-admin`, restore backups with `db:restore`.
+
+## Documents
+
+- [docs/TRACEABILITY.md](docs/TRACEABILITY.md): every requirement (F-001 to F-085, N-001 to N-017, UC-01 to UC-22) mapped to code, screens and tests.
+- [docs/COMPLIANCE.md](docs/COMPLIANCE.md): HIPAA and Pakistan mapping.
+- [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md): production setup, backups, failover, scaling.
+
+## Languages and regions
+
+English, Urdu (right-to-left) and Spanish. Currency (USD or PKR), tax label (sales tax or GST) and compliance frameworks (HIPAA, Pakistan) are settings.
+
 ## Build status
-- Phase 1 (foundation, sign-in, 2FA, lockout, password reset, RBAC, staff/departments/wards, settings, audit log): done
-- Phases 2–6: see the build plan
+
+| Phase | Scope | Status |
+|---|---|---|
+| 1 | Sign-in, 2FA, lockout, password reset, roles, staff, departments, settings, audit log | Done |
+| 2 | Patients and scheduling | Done |
+| 3 | Clinical records | Done |
+| 4 | Lab and pharmacy | Done |
+| 5 | Billing and finance | Done |
+| 6 | Reports, compliance, messaging, deployment and hardening | Done |

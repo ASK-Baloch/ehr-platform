@@ -116,11 +116,11 @@ export default function Encounter() {
 
       <Card title="Clinical notes" actions={open && (canDoctor || canNursing) && <Button size="sm" onClick={() => openNote()}>New note</Button>}>
         {notes.length === 0 && <p className="text-sm text-slate-500">No notes yet.</p>}
-        <ul className="space-y-3">{notes.map((n: any) => <li key={n.note_id} className={`rounded-md border p-3 text-sm ${n.note_type === 'addendum' ? 'ml-6 border-dashed' : ''}`}>
+        <ul className="space-y-3">{notes.map((n: any) => <li key={n.note_id} className={`rounded-md border p-3 text-sm ${n.note_type === 'addendum' ? 'ms-6 border-dashed' : ''}`}>
           <div className="mb-1 flex flex-wrap items-center gap-2"><Badge tone={n.status === 'final' ? 'green' : 'amber'}>{n.status}</Badge><b>{n.note_type === 'addendum' ? 'Addendum' : n.note_type}</b>
             <span className="text-slate-500">{n.author?.full_name} · {fmtDateTime(n.finalized_at ?? n.updated_at)}</span>
             {n.follow_up_at && <Badge tone="blue">Follow-up {fmtDate(n.follow_up_at.slice(0, 10))}</Badge>}
-            <span className="ml-auto flex gap-1">
+            <span className="ms-auto flex gap-1">
               {n.status === 'draft' && Number(n.author_user_id) === me.user_id && <><Button size="sm" variant="ghost" onClick={() => openNote(n)}>Edit</Button>
                 <Button size="sm" variant="ghost" onClick={() => window.confirm('Delete this draft?') && run(() => api.delete(`/clinical/notes/${n.note_id}`))}>Delete</Button></>}
               {n.status === 'final' && n.note_type !== 'addendum' && (canDoctor || canNursing) && <Button size="sm" variant="ghost" onClick={() => { setError(null); setAddendum({ of: n, text: '' }) }}>Addendum</Button>}
@@ -135,12 +135,12 @@ export default function Encounter() {
         <ul className="space-y-3">{v.Prescriptions.map((rx: any) => <li key={rx.prescription_id} className="rounded-md border p-3 text-sm">
           <div className="mb-1 flex flex-wrap items-center gap-2"><b>Rx #{rx.prescription_id}</b><Badge tone={rx.status === 'signed' ? 'green' : rx.status === 'cancelled' ? 'red' : rx.status === 'draft' ? 'amber' : 'blue'}>{rx.status}</Badge>
             <span className="text-slate-500">{rx.doctor?.full_name} · {fmtDateTime(rx.signed_at ?? rx.prescribed_at)}</span>
-            <span className="ml-auto flex gap-1">
+            <span className="ms-auto flex gap-1">
               {rx.status === 'draft' && Number(rx.doctor_user_id) === me.user_id && <Button size="sm" onClick={() => { setError(null); setSignRx({ rx, password: '', override: '' }) }}>Sign</Button>}
               {rx.status !== 'draft' && rx.status !== 'cancelled' && <Button size="sm" variant="ghost" onClick={() => openBlob(`/clinical/prescriptions/${rx.prescription_id}/pdf`)}>Print</Button>}
               {['draft', 'signed'].includes(rx.status) && can('prescriptions.write') && <Button size="sm" variant="ghost" onClick={() => window.confirm('Cancel this prescription?') && run(() => api.post(`/clinical/prescriptions/${rx.prescription_id}/cancel`), 'Prescription cancelled.')}>Cancel</Button>}
             </span></div>
-          <ul className="list-disc pl-5">{rx.items.map((it: any) => <li key={it.prescription_item_id}>{it.Medicine?.generic_name} {it.Medicine?.strength} — {it.dosage}, {it.frequency}{it.duration ? `, ${it.duration}` : ''}{it.quantity ? ` (#${it.quantity})` : ''}{it.instructions ? `. ${it.instructions}` : ''}</li>)}</ul>
+          <ul className="list-disc ps-5">{rx.items.map((it: any) => <li key={it.prescription_item_id}>{it.Medicine?.generic_name} {it.Medicine?.strength} — {it.dosage}, {it.frequency}{it.duration ? `, ${it.duration}` : ''}{it.quantity ? ` (#${it.quantity})` : ''}{it.instructions ? `. ${it.instructions}` : ''}</li>)}</ul>
           {rx.override_reason && <p className="mt-1 text-amber-800">Override: {rx.override_reason}</p>}
           {rx.e_signature && <p className="mt-1 font-mono text-xs text-slate-500">{rx.e_signature}</p>}
         </li>)}</ul>

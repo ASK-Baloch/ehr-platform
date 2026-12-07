@@ -2,7 +2,13 @@ import { useEffect, useState } from 'react'
 import { api } from '../../lib/api'
 import { Badge, Input, Select } from '../../components/ui'
 
-export const usd = (x: any) => (x == null ? '—' : Number(x).toLocaleString('en-US', { style: 'currency', currency: 'USD' }))
+/** Currency and tax wording from Settings: US (USD, sales tax) or Pakistan (PKR, GST). Loaded once after sign-in. */
+export const billingConfig = { currency: 'USD', tax_label: 'Sales tax' }
+export async function loadBillingConfig() {
+  try { const r = await api.get('/billing/config'); billingConfig.currency = r.data.currency || 'USD'; billingConfig.tax_label = r.data.tax_label || 'Sales tax' } catch { /* not a billing user */ }
+}
+export const taxLabel = () => billingConfig.tax_label
+export const usd = (x: any) => (x == null ? '—' : Number(x).toLocaleString(billingConfig.currency === 'PKR' ? 'en-PK' : 'en-US', { style: 'currency', currency: billingConfig.currency }))
 export const STATUS_TONE: Record<string, 'slate' | 'blue' | 'amber' | 'green' | 'red'> = { draft: 'slate', issued: 'blue', partially_paid: 'amber', paid: 'green', void: 'slate' }
 export function InvoiceStatus({ inv }: { inv: any }) {
   return <span className="flex flex-wrap gap-1"><Badge tone={STATUS_TONE[inv.status]}>{inv.status.replace('_', ' ')}</Badge>{inv.overdue && <Badge tone="red">overdue</Badge>}</span>

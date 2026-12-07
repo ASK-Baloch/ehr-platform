@@ -1,4 +1,5 @@
-import { Router, Response } from 'express';
+import { Router } from 'express';
+import { sendCsv } from '../utils/csv';
 import { Op } from 'sequelize';
 import { z } from 'zod';
 import { Budget, Department, Expense, Invoice, InvoiceItem, Payment, Refund, User } from '../models';
@@ -18,12 +19,6 @@ const cents = (x: number) => Math.round(x * 100) / 100;
 const num = (x: any) => (x == null ? 0 : Number(x));
 const tz = () => getSetting<string>('facility.timezone');
 
-function sendCsv(res: Response, name: string, rows: Record<string, unknown>[]) {
-  const cols = Object.keys(rows[0] ?? {});
-  const esc = (v: unknown) => (v == null ? '' : /[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v));
-  res.type('text/csv').setHeader('Content-Disposition', `attachment; filename="${name}.csv"`);
-  res.send([cols.join(','), ...rows.map((r) => cols.map((c) => esc(r[c])).join(','))].join('\n'));
-}
 async function range(q: any) {
   const zone = await tz();
   const to = String(q.to ?? todayLocal(zone)); const from = String(q.from ?? addDays(to, -29));
@@ -75,7 +70,7 @@ financeRouter.get('/reports/tax', requirePermission('finance.view'), asyncHandle
   const summary = { gross_sales: cents(gross), non_taxable_sales: cents(nonTaxable), taxable_sales: cents(rows.reduce((s, r) => s + r.taxable_sales, 0)), tax_collected: cents(rows.reduce((s, r) => s + r.tax_collected, 0)) };
   await audit(req, { action: 'REPORT_TAX', entityType: 'Report', details: { from, to } });
   if (req.query.format === 'csv') return sendCsv(res, `sales-tax-${from}-to-${to}`, [...rows.map((r) => ({ ...r })), { tax_rate_percent: 'TOTAL', lines: rows.reduce((s, r) => s + r.lines, 0), taxable_sales: summary.taxable_sales, tax_collected: summary.tax_collected }, { tax_rate_percent: 'NON-TAXABLE', lines: '', taxable_sales: summary.non_taxable_sales, tax_collected: 0 }]);
-  res.json({ from, to, rows, summary });
+  res.json({ from, to, rows, summary, tax_label: await getSetting<string>('billing.tax_label'), currency: await getSetting<string>('billing.currency') });
 }));
 
 /* ---------- Expenses ---------- */

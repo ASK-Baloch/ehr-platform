@@ -10,12 +10,17 @@
     "db:sync": "tsx src/scripts/sync.ts",
     "db:seed": "tsx src/scripts/seed.ts",
     "test": "jest --runInBand",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "db:restore": "tsx src/scripts/restore.ts",
+    "perf:seed": "tsx perf/seed-10k.ts",
+    "perf:load": "tsx perf/load-test.ts",
+    "create-admin": "tsx src/scripts/create-admin.ts"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "dependencies": {
+    "@socket.io/redis-adapter": "^8.3.0",
     "bcrypt": "^6.0.0",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.6",
@@ -29,6 +34,7 @@
     "pg": "^8.23.1",
     "pg-hstore": "^2.3.4",
     "qrcode": "^1.5.4",
+    "redis": "^6.4.0",
     "sequelize": "^6.37.8",
     "socket.io": "^4.8.4",
     "zod": "^4.6.7"

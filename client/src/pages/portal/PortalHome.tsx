@@ -7,6 +7,7 @@ import { Alert, Badge, Button, Card, PageHeader, Table, fmtDate, fmtDateTime } f
 import BookingModal from '../../components/BookingModal'
 import { CardTokenField, InvoiceStatus, usd } from '../billing/billing-lib'
 import { Input, Modal } from '../../components/ui'
+import ConsentPanel from '../../components/ConsentPanel'
 
 /** Patient portal (1.5.1 Patient Portal Self-Service): own details, appointments, and record download. */
 export default function PortalHome() {
@@ -34,7 +35,8 @@ export default function PortalHome() {
         { key: 's', header: '', render: () => <Badge tone="blue">confirmed</Badge> },
         { key: 'x', header: '', render: (a) => <div className="flex gap-1"><Button size="sm" variant="secondary" onClick={() => setResched(a)}>Reschedule</Button><Button size="sm" variant="ghost" onClick={() => cancel(a)}>Cancel</Button></div> }]} />
     </Card>
-    {me && <Card title="My information" actions={<Button size="sm" variant="secondary" onClick={() => openBlob(`/patients/${me.patient_id}/export.pdf`, `my-record-${me.mrn}.pdf`)}>Download my record (PDF)</Button>}>
+    {me && <Card title="My information" actions={<div className="flex flex-wrap gap-2"><Button size="sm" variant="secondary" onClick={() => openBlob(`/patients/${me.patient_id}/export.pdf`, `my-record-${me.mrn}.pdf`)}>Download my record (PDF)</Button>
+      <Button size="sm" variant="secondary" onClick={() => openBlob(`/compliance/fhir/patients/${me.patient_id}`, `my-record-${me.mrn}-fhir.json`)}>Download for another provider (FHIR)</Button></div>}>
       <dl className="grid grid-cols-[9rem_1fr] gap-y-1 text-sm">
         <dt className="text-slate-500">Date of birth</dt><dd>{fmtDate(me.date_of_birth)}</dd><dt className="text-slate-500">Phone</dt><dd>{me.phone ?? '—'}</dd>
         <dt className="text-slate-500">Allergies</dt><dd>{me.PatientAllergies?.length ? me.PatientAllergies.map((a: any) => a.allergen).join(', ') : 'None recorded'}</dd>
@@ -42,6 +44,8 @@ export default function PortalHome() {
       </dl>
       <p className="mt-3 text-xs text-slate-500">Something wrong? Please tell the front desk at your next visit.</p>
     </Card>}
+    {me && <details className="rounded-lg border bg-white p-4"><summary className="cursor-pointer font-medium">Privacy choices and who viewed my record</summary>
+      <div className="mt-3 space-y-4"><ConsentPanel patientId={me.patient_id} canEdit self /><AccessHistory patientId={me.patient_id} /></div></details>}
     <Card title="My bills">
       <Table rows={bills} rowKey={(b: any) => b.invoice_id} empty="No bills" columns={[
         { key: 'n', header: 'Invoice #', render: (b: any) => <span className="font-mono">{b.invoice_number}</span> }, { key: 'd', header: 'Date', render: (b: any) => fmtDate(b.issued_at) },
@@ -68,11 +72,21 @@ export default function PortalHome() {
       <Card title="My lab results">{labs.length === 0 ? <p className="text-sm text-slate-500">No results yet</p>
         : <ul className="text-sm">{labs.slice(0, 10).map((o: any) => <li key={o.lab_order_id}>{fmtDate(o.LabResult?.completed_at ?? o.ordered_at)} · <b>{o.LabTest.test_name}</b>: {o.LabResult?.result_value ?? ''}{o.LabResult?.result_value && o.LabTest.unit ? ` ${o.LabTest.unit}` : ''}
           {o.LabResult?.is_abnormal && <Badge tone={o.LabResult.is_critical ? 'red' : 'amber'}>{o.LabResult.is_critical ? 'critical' : 'outside range'}</Badge>}
-          {o.LabResult?.report_file_url && <button className="ml-1 text-brand-700 underline" onClick={() => openBlob(`/lab/orders/${o.lab_order_id}/report`)}>report</button>}</li>)}</ul>}</Card>
+          {o.LabResult?.report_file_url && <button className="ms-1 text-brand-700 underline" onClick={() => openBlob(`/lab/orders/${o.lab_order_id}/report`)}>report</button>}</li>)}</ul>}</Card>
       <Card title="My visits">{health.visits.length === 0 ? <p className="text-sm text-slate-500">No visits yet</p>
         : <ul className="text-sm">{health.visits.slice(0, 8).map((v: any) => <li key={v.visit_id}><Link className="text-brand-700 hover:underline" to={`/visits/${v.visit_id}`}>{fmtDate(v.created_at)} · {v.doctor?.full_name ?? v.visit_type}</Link>{v.chief_complaint ? ` — ${v.chief_complaint}` : ''}</li>)}</ul>}</Card>
     </div>}
     <BookingModal open={booking} onClose={() => setBooking(false)} onDone={() => { setMsg({ tone: 'green', text: 'Appointment booked. You will get a reminder before your visit.' }); load() }} selfService />
     <BookingModal open={!!resched} onClose={() => setResched(null)} onDone={() => { setMsg({ tone: 'green', text: 'Appointment moved.' }); load() }} reschedule={resched} />
   </div>
+}
+
+function AccessHistory({ patientId }: { patientId: number }) {
+  const [rows, setRows] = useState<any[] | null>(null)
+  useEffect(() => { api.get(`/compliance/patients/${patientId}/access-report`).then((r) => setRows(r.data.rows)).catch(() => setRows([])) }, [patientId])
+  return <Card title="Who viewed or changed my record (last 12 months)">
+    <Table rows={(rows ?? []).slice(0, 50)} rowKey={(r: any) => r.when + r.action} empty={rows ? 'No access recorded' : 'Loading…'} columns={[
+      { key: 'when', header: 'When', render: (r: any) => fmtDateTime(r.when) }, { key: 'user', header: 'Who' }, { key: 'role', header: 'Role' },
+      { key: 'action', header: 'What', render: (r: any) => r.action.toLowerCase().replace(/_/g, ' ') }]} />
+  </Card>
 }

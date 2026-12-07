@@ -7,9 +7,11 @@ import { setIo } from './services/realtime';
 import { startJobs } from './services/reminders';
 import { loadSession } from './middleware/auth';
 import { User, Role } from './models';
+import { migrateOnStart } from './scripts/bootstrap';
 
 async function main() {
   await sequelize.authenticate();
+  if (process.env.DB_AUTO_MIGRATE !== 'false') { await migrateOnStart(); console.log('Database schema is up to date.'); }
   const app = createApp();
   const server = http.createServer(app);
   const io = new Server(server, { path: '/api/socket.io', cors: { origin: config.appUrl, credentials: true } });
@@ -25,6 +27,15 @@ async function main() {
       next();
     } catch (e) { next(e as Error); }
   });
+  if (process.env.REDIS_URL) {
+    // N-016: with several API replicas, Redis relays real-time events between them.
+    const { createClient } = await import('redis');
+    const { createAdapter } = await import('@socket.io/redis-adapter');
+    const pub = createClient({ url: process.env.REDIS_URL }); const sub = pub.duplicate();
+    await Promise.all([pub.connect(), sub.connect()]);
+    io.adapter(createAdapter(pub, sub));
+    console.log('Socket.io using Redis adapter');
+  }
   setIo(io);
   io.on('connection', (socket) => { socket.on('join-queue-display', () => socket.join('queue-display')); });
   startJobs();

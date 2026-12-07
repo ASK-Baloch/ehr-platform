@@ -47,7 +47,7 @@ export default function RxEditor({ visitId, onDone }: { visitId: number; onDone:
     <div className="relative">
       <Input label="Add medicine (name, brand, RxNorm code or barcode)" value={q} onChange={(e) => setQ(e.target.value)} placeholder="e.g. amoxicillin" />
       {results.length > 0 && <ul className="absolute z-10 mt-1 max-h-60 w-full overflow-auto rounded-md border bg-white shadow-lg">
-        {results.map((m) => <li key={m.medicine_id}><button type="button" onClick={() => add(m)} className="w-full px-3 py-2 text-left text-sm hover:bg-slate-50">
+        {results.map((m) => <li key={m.medicine_id}><button type="button" onClick={() => add(m)} className="w-full px-3 py-2 text-start text-sm hover:bg-slate-50">
           <b>{m.generic_name}</b> {m.strength} {m.dosage_form}{m.brand_name && <span className="text-slate-500"> · {m.brand_name}</span>}
           {m.is_controlled && <Badge tone="amber">controlled</Badge>}</button></li>)}</ul>}
     </div>

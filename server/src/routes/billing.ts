@@ -87,9 +87,12 @@ async function refreshStatus(inv: any, t?: any) {
 }
 
 /* ---------- Reference ---------- */
-billingRouter.get('/config', (_req, res) => {
-  res.json({ card_processor: process.env.STRIPE_SECRET_KEY ? 'stripe' : 'simulator', stripe_publishable_key: process.env.STRIPE_PUBLISHABLE_KEY ?? null });
-});
+billingRouter.get('/config', asyncHandler(async (_req, res) => {
+  res.json({
+    card_processor: process.env.STRIPE_SECRET_KEY ? 'stripe' : 'simulator', stripe_publishable_key: process.env.STRIPE_PUBLISHABLE_KEY ?? null,
+    currency: await getSetting<string>('billing.currency'), tax_label: await getSetting<string>('billing.tax_label'), tax_registration_number: await getSetting<string>('billing.tax_registration_number'),
+  });
+}));
 billingRouter.get('/services', requirePermission(BILLING), asyncHandler(async (_req, res) => {
   res.json({ services: await feeSchedule(), default_tax_percent: await getSetting<number>('billing.default_tax_percent') });
 }));
@@ -166,7 +169,7 @@ billingRouter.post('/invoices', requirePermission(BILLING), asyncHandler(async (
   const p: any = await Patient.findByPk(b.patient_id);
   if (!p) throw new HttpError(404, 'Patient not found');
   const taxPct = await getSetting<number>('billing.default_tax_percent');
-  if (typeof taxPct !== 'number' || taxPct < 0 || taxPct > 25) throw new HttpError(422, 'The default sales tax rate in Settings is invalid. Fix it before invoicing.'); // UC-17 alt 2
+  if (typeof taxPct !== 'number' || taxPct < 0 || taxPct > 25) throw new HttpError(422, 'The default tax rate in Settings is invalid. Fix it before invoicing.'); // UC-17 alt 2
   await validateSources(p.patient_id, b.items);
   const calc = calcLines(b.items, b.invoice_discount_percent);
   const terms = b.due_days ?? (await getSetting<number>('billing.payment_terms_days'));

@@ -72,7 +72,7 @@ export function DispenseRx() {
         <div className="flex flex-wrap items-center gap-2"><b>{it.Medicine.generic_name} {it.Medicine.strength} {it.Medicine.dosage_form}</b>
           {verified[it.prescription_item_id] && <Badge tone="green">✓ barcode verified</Badge>}
           {it.Medicine.is_controlled && <Badge tone="amber">controlled</Badge>}
-          <span className="ml-auto text-slate-600">Prescribed {it.quantity ?? '—'} · dispensed {it.dispensed_quantity}{it.remaining != null ? ` · remaining ${it.remaining}` : ''}</span></div>
+          <span className="ms-auto text-slate-600">Prescribed {it.quantity ?? '—'} · dispensed {it.dispensed_quantity}{it.remaining != null ? ` · remaining ${it.remaining}` : ''}</span></div>
         <div className="text-slate-600">Sig: {it.dosage}, {it.frequency}{it.duration ? ` for ${it.duration}` : ''}{it.instructions ? `. ${it.instructions}` : ''}</div>
         <div className={`mt-1 ${it.stock.usable === 0 ? 'text-red-700' : it.stock.low_stock ? 'text-amber-700' : 'text-slate-600'}`}>In stock: {it.stock.usable} usable{it.stock.expired ? `, ${it.stock.expired} expired` : ''}{it.stock.low_stock ? ' (low)' : ''}</div>
         {open && (it.remaining == null || it.remaining > 0) && <div className="mt-2 grid gap-2 sm:grid-cols-3">

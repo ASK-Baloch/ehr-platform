@@ -73,9 +73,9 @@ export function Modal({ open, title, onClose, children, wide }: { open: boolean;
 
 export interface Column<T> { key: string; header: string; render?: (row: T) => ReactNode; className?: string }
 export function Table<T>({ columns, rows, rowKey, empty = 'No records', onRowClick }: { columns: Column<T>[]; rows: T[]; rowKey: (r: T) => string | number; empty?: string; onRowClick?: (r: T) => void }) {
-  return <div className="overflow-x-auto">
+  return <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Scrollable table">
     <table className="min-w-full divide-y divide-slate-200 text-sm">
-      <thead className="bg-slate-50"><tr>{columns.map((c) => <th key={c.key} scope="col" className={cx('px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-slate-600', c.className)}>{c.header}</th>)}</tr></thead>
+      <thead className="bg-slate-50"><tr>{columns.map((c) => <th key={c.key} scope="col" className={cx('px-3 py-2 text-start text-xs font-semibold uppercase tracking-wide text-slate-600', c.className)}>{c.header}</th>)}</tr></thead>
       <tbody className="divide-y divide-slate-100 bg-white">
         {rows.length === 0 && <tr><td colSpan={columns.length} className="px-3 py-6 text-center text-slate-500">{empty}</td></tr>}
         {rows.map((r) => <tr key={rowKey(r)} onClick={onRowClick ? () => onRowClick(r) : undefined} className={cx(onRowClick && 'cursor-pointer hover:bg-slate-50')}>

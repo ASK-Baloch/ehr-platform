@@ -1,38 +1,44 @@
-import { useEffect, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, type ReactNode } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import Layout from './components/Layout'
 import Login from './pages/auth/Login'
-import ForgotPassword from './pages/auth/ForgotPassword'
-import ResetPassword from './pages/auth/ResetPassword'
-import Dashboard from './pages/Dashboard'
-import Account from './pages/account/Account'
-import Users from './pages/admin/Users'
-import Roles from './pages/admin/Roles'
-import Departments from './pages/admin/Departments'
-import Settings from './pages/admin/Settings'
-import AuditLogs from './pages/admin/AuditLogs'
-import PatientList from './pages/patients/PatientList'
-import RegisterPatient from './pages/patients/RegisterPatient'
-import PatientChart from './pages/patients/PatientChart'
-import Appointments from './pages/scheduling/Appointments'
-import Queue from './pages/scheduling/Queue'
-import QueueDisplay from './pages/scheduling/QueueDisplay'
-import Availability from './pages/scheduling/Availability'
-import Encounter from './pages/clinical/Encounter'
-import LabWorklist from './pages/lab/LabWorklist'
-import { DispenseQueue, DispenseRx } from './pages/pharmacy/Dispensing'
-import Inventory, { Margins } from './pages/pharmacy/Inventory'
-import { Claims, InvoiceList, NewInvoice } from './pages/billing/Invoices'
-import InvoiceDetail from './pages/billing/InvoiceDetail'
-import Finance from './pages/finance/Finance'
-import PortalHome from './pages/portal/PortalHome'
-import Reports from './pages/reports/Reports'
-import Compliance from './pages/admin/Compliance'
-import Messages from './pages/messages/Messages'
-import PortalRegister from './pages/portal/PortalRegister'
 import { setUnauthorizedHandler } from './lib/api'
 import { fetchMe, sessionEnded } from './store/auth'
 import { store, useAppDispatch, useAppSelector } from './store'
+
+// N-002: each screen is its own chunk, so the first page loads only what it needs.
+const ForgotPassword = lazy(() => import('./pages/auth/ForgotPassword'))
+const ResetPassword = lazy(() => import('./pages/auth/ResetPassword'))
+const Dashboard = lazy(() => import('./pages/Dashboard'))
+const Account = lazy(() => import('./pages/account/Account'))
+const Users = lazy(() => import('./pages/admin/Users'))
+const Roles = lazy(() => import('./pages/admin/Roles'))
+const Departments = lazy(() => import('./pages/admin/Departments'))
+const Settings = lazy(() => import('./pages/admin/Settings'))
+const AuditLogs = lazy(() => import('./pages/admin/AuditLogs'))
+const PatientList = lazy(() => import('./pages/patients/PatientList'))
+const RegisterPatient = lazy(() => import('./pages/patients/RegisterPatient'))
+const PatientChart = lazy(() => import('./pages/patients/PatientChart'))
+const Appointments = lazy(() => import('./pages/scheduling/Appointments'))
+const Queue = lazy(() => import('./pages/scheduling/Queue'))
+const QueueDisplay = lazy(() => import('./pages/scheduling/QueueDisplay'))
+const Availability = lazy(() => import('./pages/scheduling/Availability'))
+const Encounter = lazy(() => import('./pages/clinical/Encounter'))
+const LabWorklist = lazy(() => import('./pages/lab/LabWorklist'))
+const DispenseQueue = lazy(() => import('./pages/pharmacy/Dispensing').then((m) => ({ default: m.DispenseQueue })))
+const DispenseRx = lazy(() => import('./pages/pharmacy/Dispensing').then((m) => ({ default: m.DispenseRx })))
+const Inventory = lazy(() => import('./pages/pharmacy/Inventory'))
+const Margins = lazy(() => import('./pages/pharmacy/Inventory').then((m) => ({ default: m.Margins })))
+const Claims = lazy(() => import('./pages/billing/Invoices').then((m) => ({ default: m.Claims })))
+const InvoiceList = lazy(() => import('./pages/billing/Invoices').then((m) => ({ default: m.InvoiceList })))
+const NewInvoice = lazy(() => import('./pages/billing/Invoices').then((m) => ({ default: m.NewInvoice })))
+const InvoiceDetail = lazy(() => import('./pages/billing/InvoiceDetail'))
+const Finance = lazy(() => import('./pages/finance/Finance'))
+const PortalHome = lazy(() => import('./pages/portal/PortalHome'))
+const Reports = lazy(() => import('./pages/reports/Reports'))
+const Compliance = lazy(() => import('./pages/admin/Compliance'))
+const Messages = lazy(() => import('./pages/messages/Messages'))
+const PortalRegister = lazy(() => import('./pages/portal/PortalRegister'))
 
 function RequireAuth({ children, perms }: { children: ReactNode; perms?: string[] }) {
   const { user, status } = useAppSelector((s) => s.auth)
@@ -59,6 +65,7 @@ export default function App() {
   const dispatch = useAppDispatch()
   useEffect(() => { dispatch(fetchMe()) }, [dispatch])
   return <BrowserRouter>
+    <Suspense fallback={<div className="p-6 text-sm text-slate-500" role="status">Loading…</div>}>
     <Routes>
       <Route path="/login" element={<PublicOnly><Login /></PublicOnly>} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
@@ -98,5 +105,6 @@ export default function App() {
       </Route>
       <Route path="*" element={<HomeRedirect />} />
     </Routes>
+    </Suspense>
   </BrowserRouter>
 }

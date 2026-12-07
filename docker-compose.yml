@@ -1,0 +1,58 @@
+# Production-style stack: PostgreSQL 16, Redis, two API replicas, Nginx (TLS 1.3). See docs/DEPLOYMENT.md.
+name: ehr
+
+x-api: &api
+  build: ./server
+  restart: unless-stopped
+  env_file: .env
+  environment:
+    NODE_ENV: production
+    DATABASE_URL: postgres://${POSTGRES_USER:-ehr}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/${POSTGRES_DB:-ehr}
+    REDIS_URL: redis://redis:6379
+    TLS_TERMINATION: nginx
+  volumes:
+    - uploads:/data/uploads
+    - backups:/data/backups
+  depends_on:
+    db: { condition: service_healthy }
+    redis: { condition: service_healthy }
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-ehr}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-ehr}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  api1: *api
+  api2: *api
+
+  web:
+    build: { context: ., dockerfile: deploy/nginx/Dockerfile }
+    restart: unless-stopped
+    ports: ["80:8080", "443:8443"]
+    volumes: ["./deploy/certs:/etc/nginx/certs:ro"]
+    depends_on: [api1, api2]
+
+volumes:
+  pgdata:
+  uploads:
+  backups:

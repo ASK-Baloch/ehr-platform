@@ -73,7 +73,7 @@ export function Modal({ open, title, onClose, children, wide }: { open: boolean;
 
 export interface Column<T> { key: string; header: string; render?: (row: T) => ReactNode; className?: string }
 export function Table<T>({ columns, rows, rowKey, empty = 'No records', onRowClick }: { columns: Column<T>[]; rows: T[]; rowKey: (r: T) => string | number; empty?: string; onRowClick?: (r: T) => void }) {
-  return <div className="overflow-x-auto">
+  return <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Scrollable table">
     <table className="min-w-full divide-y divide-slate-200 text-sm">
       <thead className="bg-slate-50"><tr>{columns.map((c) => <th key={c.key} scope="col" className={cx('px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-slate-600', c.className)}>{c.header}</th>)}</tr></thead>
       <tbody className="divide-y divide-slate-100 bg-white">

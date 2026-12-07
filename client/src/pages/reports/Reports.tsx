@@ -82,7 +82,7 @@ function Trends({ from, to, onError }: { from: string; to: string; onError: (e: 
     </div>
     {!r ? <p className="text-sm text-slate-500">Loading…</p> : r.series.length === 0 ? <Card><p className="text-sm text-slate-500">No diagnoses recorded in this period.</p></Card> : <>
       <Card><TrendChart title={`New diagnoses per ${period} for the most common ICD-10 categories`} labels={r.periods.map(lbl)} series={r.series.map((s: any) => ({ name: `${s.code} ${s.name}`, values: s.points }))} /></Card>
-      <Card title="Data table"><div className="overflow-x-auto"><table className="min-w-full text-sm">
+      <Card title="Data table"><div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Scrollable table"><table className="min-w-full text-sm">
         <thead><tr className="border-b text-left"><th className="px-2 py-1">Category</th>{r.periods.map((p: string) => <th key={p} className="px-2 py-1 text-right font-medium">{period === 'month' ? monthLabel(p) : short(p)}</th>)}<th className="px-2 py-1 text-right">Total</th><th className="px-2 py-1 text-right">Patients</th></tr></thead>
         <tbody>{r.series.map((s: any) => <tr key={s.code} className="border-b"><td className="px-2 py-1">{s.code} {s.name}</td>{s.points.map((v: number, i: number) => <td key={i} className="px-2 py-1 text-right">{v}</td>)}<td className="px-2 py-1 text-right font-medium">{s.total}</td><td className="px-2 py-1 text-right">{s.patients}</td></tr>)}</tbody>
       </table></div></Card>

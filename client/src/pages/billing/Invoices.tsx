@@ -61,7 +61,7 @@ export function NewInvoice() {
         <option value="">+ Add service…</option>{services.map((s) => <option key={s.code} value={s.code}>{s.cpt ? `${s.cpt} ` : ''}{s.description} · {usd(s.price)}</option>)}</select>
       <Button size="sm" variant="secondary" onClick={() => setLines([...lines, { item_type: 'other', description: '', quantity: 1, unit_price: 0, tax_percent: taxDefault, discount_percent: 0, cpt_code: '' }])}>Custom line</Button></>}>
       {billable.length > 0 && <p className="mb-2 text-sm text-slate-600">{billable.length} unbilled item(s) from this patient's visits were added. Remove anything that should not be billed.</p>}
-      {lines.length === 0 ? <p className="text-sm text-slate-500">No items yet.</p> : <div className="overflow-x-auto"><table className="w-full text-sm">
+      {lines.length === 0 ? <p className="text-sm text-slate-500">No items yet.</p> : <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Scrollable table"><table className="w-full text-sm">
         <thead><tr className="text-left text-xs uppercase text-slate-500"><th className="py-1">Description</th><th>CPT</th><th className="w-16">Qty</th><th className="w-24">Price</th><th className="w-20">Disc %</th><th className="w-20">Tax %</th><th className="text-right">Amount</th><th></th></tr></thead>
         <tbody>{lines.map((l, i) => { const t = calcLines([l], Number(invDisc || 0)); return <tr key={i} className="border-t align-top">
           <td className="py-1 pr-2"><input aria-label="Description" className="w-full rounded border px-2 py-1" value={l.description} onChange={(e) => upd(i, 'description', e.target.value)} /></td>

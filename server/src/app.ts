@@ -18,6 +18,7 @@ import { reportsRouter } from './routes/reports';
 import { complianceRouter } from './routes/compliance';
 import { messagesRouter } from './routes/messages';
 import { audit } from './services/audit';
+import { sequelize } from './db';
 
 export function createApp() {
   const app = express();
@@ -27,7 +28,11 @@ export function createApp() {
   app.use(express.json({ limit: '25mb' }));
   app.use(cookieParser());
   app.use((_req, res, next) => { res.set('Cache-Control', 'no-store'); next(); }); // PHI must not be cached
-  app.get('/api/health', (_req, res) => { res.json({ ok: true }); });
+  // N-010/N-011: load balancer and container health checks. 503 takes this replica out of rotation.
+  app.get('/api/health', async (_req, res) => {
+    try { await sequelize.query('SELECT 1'); res.json({ ok: true, db: 'up', uptime_s: Math.round(process.uptime()) }); }
+    catch { res.status(503).json({ ok: false, db: 'down' }); }
+  });
   app.use('/api', csrf); // N-008
 
   // F-077: every state-changing request is recorded, in addition to the specific audit events written by each route.

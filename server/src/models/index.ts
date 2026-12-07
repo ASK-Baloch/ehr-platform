@@ -354,6 +354,7 @@ export const Invoice = def('Invoice', {
   subtotal: { type: T.DECIMAL(10, 2) }, discount_total: { type: T.DECIMAL(10, 2) }, tax_total: { type: T.DECIMAL(10, 2) }, total: { type: T.DECIMAL(10, 2) }, // +
   due_date: { type: T.DATEONLY }, // + F-072
   created_by: fk(true), // +
+  notes: { type: T.TEXT }, last_reminder_at: { type: T.DATE }, void_reason: { type: T.TEXT }, // +
 });
 export const InvoiceItem = def('InvoiceItem', {
   invoice_item_id: id(), invoice_id: fk(),
@@ -364,6 +365,8 @@ export const InvoiceItem = def('InvoiceItem', {
   discount_percent: { type: T.DECIMAL(5, 2), allowNull: false, defaultValue: 0 }, // + F-066
   tax_percent: { type: T.DECIMAL(5, 2), allowNull: false, defaultValue: 0 }, // + F-066
   medicine_id: fk(true), // + F-074
+  source_type: str(30), source_id: { type: T.BIGINT }, // + links a line to the visit/lab order/dispense it bills, so nothing is billed twice
+  line_total: { type: T.DECIMAL(10, 2) }, tax_amount: { type: T.DECIMAL(10, 2) }, discount_amount: { type: T.DECIMAL(10, 2) }, // +
 });
 export const Payment = def('Payment', {
   payment_id: id(), invoice_id: fk(),
@@ -371,6 +374,7 @@ export const Payment = def('Payment', {
   paid_at: { type: T.DATE, allowNull: false, defaultValue: T.NOW },
   receipt_number: { ...str(60), unique: true }, // + F-068
   reference: str(120), received_by: fk(true), // +
+  processor: str(30), processor_ref: str(120), // + card gateway (Stripe) reference
 });
 export const InsuranceClaim = def('InsuranceClaim', {
   claim_id: id(), invoice_id: fk(), patient_insurance_id: fk(),
@@ -383,6 +387,7 @@ export const Refund = def('Refund', {
   refund_id: id(), payment_id: fk(), amount: money(), reason: { type: T.TEXT },
   refunded_at: { type: T.DATE, allowNull: false, defaultValue: T.NOW },
   processed_by: fk(true), // +
+  processor_ref: str(120), // +
 });
 export const Expense = def('Expense', { // + 1.5.4 Expense tracking
   expense_id: id(), department_id: fk(true), category: str(60, false), description: { type: T.TEXT },
@@ -470,6 +475,8 @@ Invoice.hasMany(InvoiceItem, { foreignKey: 'invoice_id', as: 'items' }); belongs
 Invoice.hasMany(Payment, { foreignKey: 'invoice_id' }); belongs(Payment, Invoice, 'invoice_id');
 Invoice.hasMany(InsuranceClaim, { foreignKey: 'invoice_id' }); belongs(InsuranceClaim, Invoice, 'invoice_id');
 belongs(InsuranceClaim, PatientInsurance, 'patient_insurance_id');
+belongs(Invoice, User, 'created_by', 'creator'); belongs(Payment, User, 'received_by', 'receiver'); belongs(Refund, User, 'processed_by', 'processor');
+belongs(InvoiceItem, Medicine, 'medicine_id'); belongs(Expense, User, 'recorded_by', 'recorder');
 Payment.hasMany(Refund, { foreignKey: 'payment_id' }); belongs(Refund, Payment, 'payment_id');
 belongs(Expense, Department, 'department_id'); belongs(Budget, Department, 'department_id');
 belongs(Notification, User, 'user_id');

@@ -126,7 +126,10 @@ clinicalRouter.get('/visits/:id', asyncHandler(async (req, res) => {
   if (!canReadClinical(req, pid)) throw new HttpError(403, 'You do not have access to clinical records');
   await audit(req, { action: 'VISIT_VIEWED', entityType: 'Visit', entityId: v.visit_id, patientId: pid });
   const json = v.toJSON();
-  if (isSelfPatient(req, pid)) json.ClinicalNotes = json.ClinicalNotes.filter((n: any) => n.status === 'final');
+  if (isSelfPatient(req, pid)) {
+    json.ClinicalNotes = json.ClinicalNotes.filter((n: any) => n.status === 'final');
+    json.LabOrders = json.LabOrders.filter((o: any) => o.status === 'completed');
+  }
   res.json(json);
 }));
 

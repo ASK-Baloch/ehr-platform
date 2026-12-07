@@ -283,6 +283,8 @@ export const LabOrder = def('LabOrder', {
   status: str(20, false), // ordered | collected | in_progress | completed | cancelled
   priority: { ...str(20, false), defaultValue: 'routine' }, // + routine | urgent | stat
   instructions: { type: T.TEXT }, // +
+  collected_at: { type: T.DATE }, // + specimen collection time
+  cancel_reason: { type: T.TEXT }, // +
 });
 export const LabResult = def('LabResult', {
   lab_result_id: id(),
@@ -460,6 +462,7 @@ Medicine.hasOne(PharmacyInventory, { foreignKey: 'medicine_id' }); belongs(Pharm
 PharmacyInventory.hasMany(InventoryBatch, { foreignKey: 'inventory_id', as: 'batches' }); belongs(InventoryBatch, PharmacyInventory, 'inventory_id');
 belongs(DrugInteraction, Medicine, 'medicine_a_id', 'medicineA'); belongs(DrugInteraction, Medicine, 'medicine_b_id', 'medicineB');
 belongs(Dispense, PrescriptionItem, 'prescription_item_id'); belongs(Dispense, InventoryBatch, 'batch_id');
+PrescriptionItem.hasMany(Dispense, { foreignKey: 'prescription_item_id', as: 'dispenses' }); belongs(Dispense, User, 'pharmacist_user_id', 'pharmacist');
 
 belongs(Invoice, Patient, 'patient_id'); Patient.hasMany(Invoice, { foreignKey: 'patient_id' });
 belongs(Invoice, Visit, 'visit_id');

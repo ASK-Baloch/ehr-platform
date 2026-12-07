@@ -19,6 +19,9 @@ import Queue from './pages/scheduling/Queue'
 import QueueDisplay from './pages/scheduling/QueueDisplay'
 import Availability from './pages/scheduling/Availability'
 import Encounter from './pages/clinical/Encounter'
+import LabWorklist from './pages/lab/LabWorklist'
+import { DispenseQueue, DispenseRx } from './pages/pharmacy/Dispensing'
+import Inventory, { Margins } from './pages/pharmacy/Inventory'
 import PortalHome from './pages/portal/PortalHome'
 import PortalRegister from './pages/portal/PortalRegister'
 import { setUnauthorizedHandler } from './lib/api'
@@ -66,13 +69,18 @@ export default function App() {
         <Route path="/appointments" element={<RequireAuth perms={['appointments.manage', 'patients.view_clinical']}><Appointments /></RequireAuth>} />
         <Route path="/queue" element={<RequireAuth perms={['appointments.manage', 'patients.view_clinical']}><Queue /></RequireAuth>} />
         <Route path="/visits/:id" element={<RequireAuth perms={['patients.view_clinical', 'portal.self']}><Encounter /></RequireAuth>} />
+        <Route path="/lab" element={<RequireAuth perms={['lab.result']}><LabWorklist /></RequireAuth>} />
+        <Route path="/pharmacy" element={<RequireAuth perms={['pharmacy.dispense']}><DispenseQueue /></RequireAuth>} />
+        <Route path="/pharmacy/rx/:id" element={<RequireAuth perms={['pharmacy.dispense']}><DispenseRx /></RequireAuth>} />
+        <Route path="/pharmacy/inventory" element={<RequireAuth perms={['pharmacy.inventory', 'pharmacy.dispense']}><Inventory /></RequireAuth>} />
+        <Route path="/pharmacy/margins" element={<RequireAuth perms={['pharmacy.inventory', 'finance.view']}><Margins /></RequireAuth>} />
         <Route path="/availability" element={<RequireAuth perms={['availability.manage']}><Availability /></RequireAuth>} />
         <Route path="/admin/users" element={<RequireAuth perms={['users.manage']}><Users /></RequireAuth>} />
         <Route path="/admin/roles" element={<RequireAuth perms={['users.manage', 'roles.manage']}><Roles /></RequireAuth>} />
         <Route path="/admin/departments" element={<RequireAuth perms={['departments.manage']}><Departments /></RequireAuth>} />
         <Route path="/admin/settings" element={<RequireAuth perms={['settings.manage']}><Settings /></RequireAuth>} />
         <Route path="/admin/audit" element={<RequireAuth perms={['audit.view']}><AuditLogs /></RequireAuth>} />
-        {['/admin', '/doctor', '/nurse', '/reception', '/pharmacy', '/lab'].map((p) => <Route key={p} path={p} element={<Navigate to="/dashboard" replace />} />)}
+        {['/admin', '/doctor', '/nurse', '/reception'].map((p) => <Route key={p} path={p} element={<Navigate to="/dashboard" replace />} />)}
       </Route>
       <Route path="*" element={<HomeRedirect />} />
     </Routes>

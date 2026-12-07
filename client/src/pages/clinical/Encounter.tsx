@@ -6,6 +6,8 @@ import { useAppSelector, useCan } from '../../store'
 import { Alert, Badge, Button, Card, Input, Modal, Select, Table, Textarea, fmtDate, fmtDateTime } from '../../components/ui'
 import DictationButton, { dictationSupported } from '../../components/Dictation'
 import RxEditor from './RxEditor'
+import LabOrderForm from '../lab/LabOrderForm'
+import { PRIORITY_TONE, ResultCell, STATUS_TONE } from '../lab/LabWorklist'
 
 /** UC-14 encounter workspace: vitals (UC-09), SOAP notes (UC-10), prescriptions (UC-11), images, referrals, nursing, discharge (F-057). */
 const ageYears = (dob: string) => { const d = new Date(dob + 'T00:00:00'), n = new Date(); let a = n.getFullYear() - d.getFullYear(); if (n < new Date(n.getFullYear(), d.getMonth(), d.getDate())) a--; return a }
@@ -25,7 +27,7 @@ export default function Encounter() {
   const [vitals, setVitals] = useState<any>(emptyVitals)
   const [note, setNote] = useState<any | null>(null); const [templates, setTemplates] = useState<any[]>([])
   const [addendum, setAddendum] = useState<{ of: any; text: string } | null>(null)
-  const [rxOpen, setRxOpen] = useState(false); const [signRx, setSignRx] = useState<{ rx: any; password: string; override: string } | null>(null)
+  const [rxOpen, setRxOpen] = useState(false); const [labOpen, setLabOpen] = useState(false); const [signRx, setSignRx] = useState<{ rx: any; password: string; override: string } | null>(null)
   const [img, setImg] = useState<{ file: File | null; image_type: string; description: string } | null>(null)
   const [ref, setRef] = useState<any | null>(null); const [doctors, setDoctors] = useState<any[]>([])
   const [care, setCare] = useState<any | null>(null); const [mar, setMar] = useState<any | null>(null); const [ds, setDs] = useState<any | null>(null)
@@ -85,7 +87,7 @@ export default function Encounter() {
         {v.DischargeSummary && <Button size="sm" variant="secondary" onClick={() => openBlob(`/clinical/visits/${id}/discharge-summary.pdf`)}>Discharge summary PDF</Button>}
       </div>
     </div>
-    <Alert tone="green">{notice}</Alert><Alert>{!note && !rxOpen && !img && !ref && !care && !mar && !ds && !addendum && !signRx ? error : null}</Alert>
+    <Alert tone="green">{notice}</Alert><Alert>{!note && !rxOpen && !labOpen && !img && !ref && !care && !mar && !ds && !addendum && !signRx ? error : null}</Alert>
 
     <div className="grid gap-4 xl:grid-cols-2">
       <Card title="Vital signs" className="xl:col-span-2">
@@ -142,6 +144,18 @@ export default function Encounter() {
           {rx.override_reason && <p className="mt-1 text-amber-800">Override: {rx.override_reason}</p>}
           {rx.e_signature && <p className="mt-1 font-mono text-xs text-slate-500">{rx.e_signature}</p>}
         </li>)}</ul>
+      </Card>
+
+      <Card title="Lab and imaging orders" actions={open && can('lab.order') && <Button size="sm" onClick={() => { setError(null); setLabOpen(true) }}>Order tests</Button>}>
+        <Table rows={v.LabOrders} rowKey={(o: any) => o.lab_order_id} empty="No lab orders" columns={[
+          { key: 't', header: 'Test', render: (o: any) => <>{o.LabTest.test_name} <Badge tone={PRIORITY_TONE[o.priority]}>{o.priority}</Badge></> },
+          { key: 's', header: 'Status', render: (o: any) => <Badge tone={STATUS_TONE[o.status]}>{o.status.replace('_', ' ')}</Badge> },
+          { key: 'r', header: 'Result', render: (o: any) => <ResultCell o={{ ...o, LabResult: o.status === 'completed' ? o.LabResult : null }} /> },
+          { key: 'ref', header: 'Reference', render: (o: any) => <span className="text-xs text-slate-500">{o.LabTest.reference_range ?? ''}</span> },
+          { key: 'x', header: '', render: (o: any) => <div className="flex justify-end gap-1">
+            {o.status === 'completed' && o.LabResult?.report_file_url && <Button size="sm" variant="ghost" onClick={() => openBlob(`/lab/orders/${o.lab_order_id}/report`)}>Report</Button>}
+            {['ordered', 'collected'].includes(o.status) && can('lab.order') && <Button size="sm" variant="ghost" onClick={() => { const reason = window.prompt('Reason for cancelling this order?'); if (reason) run(() => api.post(`/lab/orders/${o.lab_order_id}/cancel`, { reason }), 'Lab order cancelled.') }}>Cancel</Button>}
+          </div> }]} />
       </Card>
 
       <Card title="Medical images" actions={open && can('images.upload') && <Button size="sm" variant="secondary" onClick={() => { setError(null); setImg({ file: null, image_type: 'X-ray', description: '' }) }}>Upload</Button>}>
@@ -206,6 +220,9 @@ export default function Encounter() {
     </Modal>
     <Modal open={rxOpen} title="New prescription" onClose={() => setRxOpen(false)} wide>
       {rxOpen && <RxEditor visitId={v.visit_id} onDone={() => { setRxOpen(false); setNotice('Prescription saved.'); load() }} />}
+    </Modal>
+    <Modal open={labOpen} title="Order lab tests" onClose={() => setLabOpen(false)} wide>
+      {labOpen && <LabOrderForm visitId={v.visit_id} onDone={() => { setLabOpen(false); setNotice('Lab order sent to the laboratory.'); load() }} />}
     </Modal>
     <Modal open={!!signRx} title={`Sign Rx #${signRx?.rx.prescription_id ?? ''}`} onClose={() => setSignRx(null)}>
       {signRx && <form className="space-y-3" onSubmit={async (e) => { e.preventDefault(); if (await run(() => api.post(`/clinical/prescriptions/${signRx.rx.prescription_id}/sign`, { signature_password: signRx.password, override_reason: signRx.override || null }), 'Prescription signed.')) setSignRx(null) }}>

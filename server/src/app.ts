@@ -10,6 +10,8 @@ import { patientsRouter, referenceRouter } from './routes/patients';
 import { schedulingRouter } from './routes/appointments';
 import { portalRouter } from './routes/portal';
 import { clinicalRouter } from './routes/clinical';
+import { labRouter } from './routes/lab';
+import { pharmacyRouter } from './routes/pharmacy';
 import { audit } from './services/audit';
 
 export function createApp() {
@@ -41,6 +43,8 @@ export function createApp() {
   app.use('/api/scheduling', schedulingRouter);
   app.use('/api/portal', portalRouter);
   app.use('/api/clinical', clinicalRouter);
+  app.use('/api/lab', labRouter);
+  app.use('/api/pharmacy', pharmacyRouter);
   app.use('/api', (_req, res) => { res.status(404).json({ error: 'Not found' }); });
   app.use(errorHandler);
   return app;

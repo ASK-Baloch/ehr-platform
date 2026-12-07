@@ -2,7 +2,9 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { api, errorMessage } from '../../lib/api'
 import { useCan } from '../../store'
 import { Alert, Badge, Button, Card, Input, Modal, Select, fmtDate } from '../../components/ui'
-import VitalsTrends from '../../components/VitalsChart'
+import VitalsTrends, { LineChart, SERIES_COLORS } from '../../components/VitalsChart'
+import { ResultCell, STATUS_TONE } from '../lab/LabWorklist'
+import { openBlob } from '../../lib/download'
 
 /** F-027 complete history on the chart: problems (F-056), medications (F-055), immunizations (F-053), surgeries (F-054), vitals trends / growth (F-058). */
 type Kind = 'problems' | 'medications' | 'immunizations' | 'surgeries'
@@ -21,10 +23,11 @@ export default function ClinicalTab({ patientId, dob }: { patientId: number; dob
   const can = useCan()
   const [sum, setSum] = useState<any>(null); const [vitals, setVitals] = useState<any[]>([])
   const [edit, setEdit] = useState<{ kind: Kind; row: any } | null>(null); const [error, setError] = useState<string | null>(null)
-  const [icd, setIcd] = useState<any[]>([]); const [cvx, setCvx] = useState<any[]>([])
+  const [labs, setLabs] = useState<{ orders: any[]; trends: any[] }>({ orders: [], trends: [] }); const [icd, setIcd] = useState<any[]>([]); const [cvx, setCvx] = useState<any[]>([])
   const load = useCallback(async () => {
     const [s, v] = await Promise.all([api.get(`/clinical/patients/${patientId}/summary`), api.get(`/clinical/patients/${patientId}/vitals`)])
     setSum(s.data); setVitals(v.data.rows)
+    api.get(`/lab/patients/${patientId}/results`).then((r) => setLabs(r.data)).catch(() => {})
   }, [patientId])
   useEffect(() => { load().catch((e) => setError(errorMessage(e))) }, [load])
   useEffect(() => {
@@ -70,6 +73,19 @@ export default function ClinicalTab({ patientId, dob }: { patientId: number; dob
       {list('immunizations', (r) => <><b>{r.vaccine_name}</b>{r.dose_number ? ` dose ${r.dose_number}` : ''} · {fmtDate(r.administered_at)}<div className="text-slate-500">{r.cvx_code ? `CVX ${r.cvx_code}` : ''}{r.lot_number ? ` · lot ${r.lot_number}` : ''}</div></>)}
       {list('surgeries', (r) => <><b>{r.procedure_name}</b>{r.performed_on ? ` · ${fmtDate(r.performed_on)}` : ''}<div className="text-slate-500">{r.cpt_code ? `CPT ${r.cpt_code}` : ''}{r.facility ? ` · ${r.facility}` : ''}</div></>)}
     </div>
+    <Card title="Lab results">
+      {labs.trends.filter((t) => t.points.length > 1).length > 0 && <div className="mb-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        {labs.trends.filter((t) => t.points.length > 1).map((t) => <LineChart key={t.test.lab_test_id} title={t.test.test_name} unit={t.test.unit ?? ''}
+          band={t.test.ref_low != null && t.test.ref_high != null ? [Number(t.test.ref_low), Number(t.test.ref_high)] : undefined}
+          xFormat={(x) => new Date(x).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: '2-digit' })}
+          series={[{ name: t.test.test_name, color: SERIES_COLORS[0], points: t.points.map((p: any) => ({ x: new Date(p.at).getTime(), y: p.value, label: new Date(p.at).toLocaleString('en-US') + (p.critical ? ' · CRITICAL' : p.abnormal ? ' · abnormal' : '') })) }]} />)}
+      </div>}
+      {labs.orders.length === 0 ? <p className="text-sm text-slate-500">No lab orders</p> : <table className="w-full text-sm"><thead><tr className="text-left text-xs uppercase text-slate-500"><th className="py-1">Date</th><th>Test</th><th>Status</th><th>Result</th><th>Reference</th><th></th></tr></thead>
+        <tbody>{labs.orders.map((o) => <tr key={o.lab_order_id} className="border-t"><td className="py-1.5">{fmtDate(o.ordered_at)}</td><td>{o.LabTest.test_name}</td>
+          <td><Badge tone={STATUS_TONE[o.status]}>{o.status.replace('_', ' ')}</Badge></td><td><ResultCell o={o.status === 'completed' ? o : { ...o, LabResult: null }} /></td>
+          <td className="text-xs text-slate-500">{o.LabTest.reference_range ?? ''}</td>
+          <td>{o.status === 'completed' && o.LabResult?.report_file_url && <Button size="sm" variant="ghost" onClick={() => openBlob(`/lab/orders/${o.lab_order_id}/report`)}>Report</Button>}</td></tr>)}</tbody></table>}
+    </Card>
     <Card title={pediatric ? 'Growth chart' : 'Vital sign trends'}><VitalsTrends rows={vitals} pediatric={pediatric} /></Card>
 
     <Modal open={!!edit} title={edit ? `${edit.row[PK[edit.kind]] ? 'Edit' : 'Add'} — ${TITLES[edit.kind]}` : ''} onClose={() => setEdit(null)}>

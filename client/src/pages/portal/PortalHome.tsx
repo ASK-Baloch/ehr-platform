@@ -9,7 +9,7 @@ import BookingModal from '../../components/BookingModal'
 /** Patient portal (1.5.1 Patient Portal Self-Service): own details, appointments, and record download. */
 export default function PortalHome() {
   const user = useAppSelector((s) => s.auth.user)!
-  const [me, setMe] = useState<any>(null); const [health, setHealth] = useState<any>(null); const [appts, setAppts] = useState<any[]>([])
+  const [me, setMe] = useState<any>(null); const [health, setHealth] = useState<any>(null); const [labs, setLabs] = useState<any[]>([]); const [appts, setAppts] = useState<any[]>([])
   const [booking, setBooking] = useState(false); const [resched, setResched] = useState<any | null>(null)
   const [msg, setMsg] = useState<{ tone: 'red' | 'green'; text: string } | null>(null)
   const load = useCallback(async () => {
@@ -18,7 +18,7 @@ export default function PortalHome() {
     const pr = await api.get('/portal/me').catch(() => null); if (pr) setMe(pr.data); else if (pid) setMe((await api.get(`/patients/${pid}`)).data)
   }, [])
   useEffect(() => { load() }, [load])
-  useEffect(() => { if (me?.patient_id) api.get(`/clinical/patients/${me.patient_id}/summary`).then((r) => setHealth(r.data)).catch(() => {}) }, [me?.patient_id])
+  useEffect(() => { if (me?.patient_id) { api.get(`/clinical/patients/${me.patient_id}/summary`).then((r) => setHealth(r.data)).catch(() => {}); api.get(`/lab/patients/${me.patient_id}/results`).then((r) => setLabs(r.data.orders)).catch(() => {}) } }, [me?.patient_id])
   const cancel = async (a: any) => { if (!window.confirm('Cancel this appointment?')) return
     try { await api.post(`/scheduling/appointments/${a.appointment_id}/cancel`, {}); setMsg({ tone: 'green', text: 'Appointment cancelled.' }); load() } catch (e) { setMsg({ tone: 'red', text: errorMessage(e) }) } }
   return <div className="max-w-4xl space-y-4">
@@ -45,6 +45,10 @@ export default function PortalHome() {
         : <ul className="text-sm">{health.medications.filter((x: any) => x.status === 'active').map((x: any) => <li key={x.patient_medication_id}><b>{x.name}</b> {[x.dosage, x.frequency].filter(Boolean).join(', ')}</li>)}</ul>}</Card>
       <Card title="My immunizations">{health.immunizations.length === 0 ? <p className="text-sm text-slate-500">None recorded</p>
         : <ul className="text-sm">{health.immunizations.map((x: any) => <li key={x.immunization_id}>{x.vaccine_name} · {fmtDate(x.administered_at)}</li>)}</ul>}</Card>
+      <Card title="My lab results">{labs.length === 0 ? <p className="text-sm text-slate-500">No results yet</p>
+        : <ul className="text-sm">{labs.slice(0, 10).map((o: any) => <li key={o.lab_order_id}>{fmtDate(o.LabResult?.completed_at ?? o.ordered_at)} · <b>{o.LabTest.test_name}</b>: {o.LabResult?.result_value ?? ''}{o.LabResult?.result_value && o.LabTest.unit ? ` ${o.LabTest.unit}` : ''}
+          {o.LabResult?.is_abnormal && <Badge tone={o.LabResult.is_critical ? 'red' : 'amber'}>{o.LabResult.is_critical ? 'critical' : 'outside range'}</Badge>}
+          {o.LabResult?.report_file_url && <button className="ml-1 text-brand-700 underline" onClick={() => openBlob(`/lab/orders/${o.lab_order_id}/report`)}>report</button>}</li>)}</ul>}</Card>
       <Card title="My visits">{health.visits.length === 0 ? <p className="text-sm text-slate-500">No visits yet</p>
         : <ul className="text-sm">{health.visits.slice(0, 8).map((v: any) => <li key={v.visit_id}><Link className="text-brand-700 hover:underline" to={`/visits/${v.visit_id}`}>{fmtDate(v.created_at)} · {v.doctor?.full_name ?? v.visit_type}</Link>{v.chief_complaint ? ` — ${v.chief_complaint}` : ''}</li>)}</ul>}</Card>
     </div>}

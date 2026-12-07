@@ -1,5 +1,6 @@
-import { Department, DocumentationTemplate, DrugInteraction, Medicine, Permission, Role, RolePermission, SystemSetting, User } from '../models';
+import { Department, DocumentationTemplate, DrugInteraction, InventoryBatch, LabTest, Medicine, PharmacyInventory, Permission, Role, RolePermission, SystemSetting, User } from '../models';
 import { INTERACTIONS, MEDICINES } from '../data/medicines';
+import { LAB_TESTS } from '../data/labtests';
 import { sequelize } from '../db';
 import { PERMISSIONS, ROLES, permissionsForRole } from '../rbac';
 import { DEFAULT_SETTINGS } from '../services/settings';
@@ -26,6 +27,14 @@ export async function seedReferenceData() {
   for (const [key, meta] of Object.entries(DEFAULT_SETTINGS)) await SystemSetting.findOrCreate({ where: { key }, defaults: { key, value: meta.value, description: meta.description } });
   await seedFormulary();
   await seedTemplates();
+  await seedLabCatalog();
+}
+
+export async function seedLabCatalog() {
+  if (await LabTest.count()) return;
+  const u = (t: any) => (t.unit ? ' ' + t.unit : '');
+  const range = (t: any) => t.reference_range ?? (t.ref_low != null && t.ref_high != null ? `${t.ref_low}–${t.ref_high}${u(t)}` : t.ref_high != null ? `≤ ${t.ref_high}${u(t)}` : t.ref_low != null ? `≥ ${t.ref_low}${u(t)}` : null);
+  await LabTest.bulkCreate(LAB_TESTS.map((t) => ({ ...t, reference_range: range(t) })));
 }
 
 /** Starter drug database and interaction table (F-030, F-064). Class rules expand to every drug pair. */
@@ -78,5 +87,21 @@ export async function seedDemoData(password: string) {
       username, full_name, email: `${username.replace('.', '_')}@example.org`, password_hash: hash, role_id: roleId.get(role), department_id: deptIds[dept],
       npi, specialty, status: 'active', password_changed_at: new Date(),
     } });
+  }
+  await seedDemoInventory();
+}
+
+/** Demo stock so dispensing works out of the box: two batches per medicine, one expiring soon for a few to show F-062 alerts. */
+export async function seedDemoInventory() {
+  if (await PharmacyInventory.count()) return;
+  const meds: any[] = await Medicine.findAll({ order: [['medicine_id', 'ASC']] });
+  const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+  for (const [i, m] of meds.entries()) {
+    const low = i % 9 === 4;
+    const inv: any = await PharmacyInventory.create({ medicine_id: m.medicine_id, quantity_on_hand: 0, reorder_level: 50 });
+    const batches = [{ batch_code: `B${String(m.medicine_id).padStart(4, '0')}A`, quantity: low ? 20 : 300, expiry_date: day(i % 7 === 3 ? 45 : 540) },
+      ...(low ? [] : [{ batch_code: `B${String(m.medicine_id).padStart(4, '0')}B`, quantity: 200, expiry_date: day(720) }])];
+    await InventoryBatch.bulkCreate(batches.map((b) => ({ ...b, inventory_id: inv.inventory_id, unit_cost: m.unit_cost, supplier: 'McKesson (demo)', received_at: new Date() })));
+    await inv.update({ quantity_on_hand: batches.reduce((s, b) => s + b.quantity, 0) });
   }
 }

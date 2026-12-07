@@ -1,0 +1,25 @@
+/** Default self-pay fee schedule (UC-17 "billable services"). Admins edit prices in Settings → billing.fee_schedule. */
+export interface FeeItem { code: string; description: string; price: number; item_type: 'consultation' | 'procedure' | 'room' | 'service'; cpt?: string }
+export const DEFAULT_FEES: FeeItem[] = [
+  { code: '99202', cpt: '99202', item_type: 'consultation', description: 'Office visit, new patient, straightforward', price: 110 },
+  { code: '99203', cpt: '99203', item_type: 'consultation', description: 'Office visit, new patient, low complexity', price: 165 },
+  { code: '99204', cpt: '99204', item_type: 'consultation', description: 'Office visit, new patient, moderate complexity', price: 250 },
+  { code: '99205', cpt: '99205', item_type: 'consultation', description: 'Office visit, new patient, high complexity', price: 330 },
+  { code: '99212', cpt: '99212', item_type: 'consultation', description: 'Office visit, established patient, straightforward', price: 85 },
+  { code: '99213', cpt: '99213', item_type: 'consultation', description: 'Office visit, established patient, low complexity', price: 130 },
+  { code: '99214', cpt: '99214', item_type: 'consultation', description: 'Office visit, established patient, moderate complexity', price: 190 },
+  { code: '99215', cpt: '99215', item_type: 'consultation', description: 'Office visit, established patient, high complexity', price: 260 },
+  { code: '99283', cpt: '99283', item_type: 'consultation', description: 'Emergency department visit, moderate', price: 350 },
+  { code: '99284', cpt: '99284', item_type: 'consultation', description: 'Emergency department visit, moderate-high', price: 550 },
+  { code: '99285', cpt: '99285', item_type: 'consultation', description: 'Emergency department visit, high', price: 800 },
+  { code: '99222', cpt: '99222', item_type: 'consultation', description: 'Initial hospital inpatient care, moderate', price: 300 },
+  { code: '99232', cpt: '99232', item_type: 'consultation', description: 'Subsequent hospital inpatient care, moderate', price: 150 },
+  { code: '99238', cpt: '99238', item_type: 'consultation', description: 'Hospital discharge day management', price: 160 },
+  { code: '36415', cpt: '36415', item_type: 'procedure', description: 'Routine venipuncture (blood draw)', price: 15 },
+  { code: '96372', cpt: '96372', item_type: 'procedure', description: 'Therapeutic injection, subcutaneous or intramuscular', price: 45 },
+  { code: '93000', cpt: '93000', item_type: 'procedure', description: 'Electrocardiogram (ECG) with interpretation', price: 75 },
+  { code: '90471', cpt: '90471', item_type: 'procedure', description: 'Immunization administration, first vaccine', price: 30 },
+  { code: 'ROOM-GEN', item_type: 'room', description: 'Inpatient room and board, general ward (per day)', price: 1200 },
+  { code: 'ROOM-ICU', item_type: 'room', description: 'Intensive care room and board (per day)', price: 3500 },
+  { code: 'MISC', item_type: 'service', description: 'Medical records copy fee', price: 25 },
+];

@@ -42,4 +42,6 @@ export function startJobs() {
   // inventory alerts: at most one per pharmacist per day (dedupe inside the job)
   const inv = () => import('../routes/pharmacy').then((m) => m.runInventoryAlerts()).catch((e) => console.error('inventory alert job failed', e));
   setInterval(inv, 60 * 60_000); setTimeout(inv, 30_000);
+  const dues = () => import('../routes/billing').then((m) => m.runPaymentReminders()).catch((e) => console.error('payment reminder job failed', e));
+  setInterval(dues, 6 * 60 * 60_000); setTimeout(dues, 60_000);
 }

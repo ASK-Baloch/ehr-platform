@@ -7,6 +7,7 @@ import { useCan } from '../../store'
 import { Alert, Badge, Button, Card, Input, Modal, Select, Table, fmtDate, fmtDateTime } from '../../components/ui'
 import WebcamCapture from '../../components/WebcamCapture'
 import ClinicalTab from '../clinical/ClinicalTab'
+import { BillingTab } from '../billing/BillingTab'
 
 const age = (dob: string) => { const d = new Date(dob + 'T00:00:00'), n = new Date(); let a = n.getFullYear() - d.getFullYear(); if (n < new Date(n.getFullYear(), d.getMonth(), d.getDate())) a--; return a }
 
@@ -27,7 +28,7 @@ const SUB_PERMS: Record<SubKind, string[]> = { 'emergency-contacts': ['patients.
 export default function PatientChart() {
   const { id } = useParams(); const [params] = useSearchParams(); const can = useCan(); const navigate = useNavigate()
   const [p, setP] = useState<any>(null); const [hist, setHist] = useState<{ visits: any[]; appointments: any[] }>({ visits: [], appointments: [] })
-  const [tab, setTab] = useState<'overview' | 'clinical' | 'history'>(params.get('tab') === 'clinical' ? 'clinical' : 'overview')
+  const [tab, setTab] = useState<'overview' | 'clinical' | 'history' | 'billing'>((['clinical', 'billing'].includes(params.get('tab') ?? '') ? params.get('tab') : 'overview') as any)
   const [photoUrl, setPhotoUrl] = useState<string | null>(null)
   const [sub, setSub] = useState<{ kind: SubKind; row: any } | null>(null)
   const [edit, setEdit] = useState<any | null>(null); const [photoOpen, setPhotoOpen] = useState(false)
@@ -115,8 +116,8 @@ export default function PatientChart() {
       </div>
     </div>
     <div role="tablist" className="flex gap-1 border-b">
-      {(['overview', ...(can('patients.view_clinical') ? ['clinical'] as const : []), 'history'] as const).map((t) => <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)}
-        className={`-mb-px border-b-2 px-4 py-2 text-sm ${tab === t ? 'border-brand-600 font-medium text-brand-700' : 'border-transparent text-slate-600'}`}>{t === 'overview' ? 'Overview' : t === 'clinical' ? 'Clinical' : 'Visits & appointments'}</button>)}
+      {(['overview', ...(can('patients.view_clinical') ? ['clinical'] as const : []), 'history', ...(can('billing.manage', 'finance.view') ? ['billing'] as const : [])] as const).map((t) => <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)}
+        className={`-mb-px border-b-2 px-4 py-2 text-sm ${tab === t ? 'border-brand-600 font-medium text-brand-700' : 'border-transparent text-slate-600'}`}>{t === 'overview' ? 'Overview' : t === 'clinical' ? 'Clinical' : t === 'billing' ? 'Billing' : 'Visits & appointments'}</button>)}
     </div>
     {tab === 'overview' && <div className="grid gap-4 lg:grid-cols-2">
       <Card title="Contact">
@@ -132,6 +133,7 @@ export default function PatientChart() {
       {subList('insurance', p.PatientInsurances, (i) => <><b>{i.provider_name}</b> {i.is_primary ? <Badge tone="blue">primary</Badge> : <Badge>secondary</Badge>}<div className="text-slate-600">Member ID {i.policy_number}{i.group_number ? ` · Group ${i.group_number}` : ''}{i.valid_until ? ` · valid until ${fmtDate(i.valid_until)}` : ''}</div></>)}
       {subList('family-history', p.FamilyMedicalHistories, (f) => <><b>{f.relationship}:</b> {f.condition_name}{f.notes ? ` — ${f.notes}` : ''}</>)}
     </div>}
+    {tab === 'billing' && <BillingTab patientId={p.patient_id} />}
     {tab === 'clinical' && <ClinicalTab patientId={p.patient_id} dob={p.date_of_birth} />}
     {tab === 'history' && <div className="space-y-4">
       <Card title="Visits (newest first)">

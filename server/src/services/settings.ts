@@ -11,6 +11,8 @@ export const DEFAULT_SETTINGS: Record<string, { value: unknown; description: str
   'portal.self_registration_enabled': { value: true, description: 'Allow patients to create portal accounts (F-025)' },
   'billing.default_tax_percent': { value: 0, description: 'Default sales tax % on taxable items (F-066)' },
   'billing.currency': { value: 'USD', description: 'Billing currency' },
+  'billing.fee_schedule': { value: [], description: 'Service price list (CPT codes). Empty uses the built-in default schedule.' },
+  'billing.reminder_interval_days': { value: 7, description: 'Days between payment reminders for overdue invoices (F-072)' },
   'billing.payment_terms_days': { value: 30, description: 'Days until an invoice is due (F-072)' },
   'retention.audit_log_years': { value: 7, description: 'Audit log retention (spec 2.4.2)' },
   'retention.session_log_years': { value: 1, description: 'Session log retention (spec 2.4.2)' },

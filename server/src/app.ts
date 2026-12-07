@@ -12,6 +12,8 @@ import { portalRouter } from './routes/portal';
 import { clinicalRouter } from './routes/clinical';
 import { labRouter } from './routes/lab';
 import { pharmacyRouter } from './routes/pharmacy';
+import { billingRouter } from './routes/billing';
+import { financeRouter } from './routes/finance';
 import { audit } from './services/audit';
 
 export function createApp() {
@@ -45,6 +47,8 @@ export function createApp() {
   app.use('/api/clinical', clinicalRouter);
   app.use('/api/lab', labRouter);
   app.use('/api/pharmacy', pharmacyRouter);
+  app.use('/api/billing', billingRouter);
+  app.use('/api/finance', financeRouter);
   app.use('/api', (_req, res) => { res.status(404).json({ error: 'Not found' }); });
   app.use(errorHandler);
   return app;

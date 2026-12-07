@@ -5,11 +5,13 @@ import { openBlob } from '../../lib/download'
 import { useAppSelector } from '../../store'
 import { Alert, Badge, Button, Card, PageHeader, Table, fmtDate, fmtDateTime } from '../../components/ui'
 import BookingModal from '../../components/BookingModal'
+import { CardTokenField, InvoiceStatus, usd } from '../billing/billing-lib'
+import { Input, Modal } from '../../components/ui'
 
 /** Patient portal (1.5.1 Patient Portal Self-Service): own details, appointments, and record download. */
 export default function PortalHome() {
   const user = useAppSelector((s) => s.auth.user)!
-  const [me, setMe] = useState<any>(null); const [health, setHealth] = useState<any>(null); const [labs, setLabs] = useState<any[]>([]); const [appts, setAppts] = useState<any[]>([])
+  const [me, setMe] = useState<any>(null); const [health, setHealth] = useState<any>(null); const [labs, setLabs] = useState<any[]>([]); const [bills, setBills] = useState<any[]>([]); const [payBill, setPayBill] = useState<any | null>(null); const [appts, setAppts] = useState<any[]>([])
   const [booking, setBooking] = useState(false); const [resched, setResched] = useState<any | null>(null)
   const [msg, setMsg] = useState<{ tone: 'red' | 'green'; text: string } | null>(null)
   const load = useCallback(async () => {
@@ -18,6 +20,8 @@ export default function PortalHome() {
     const pr = await api.get('/portal/me').catch(() => null); if (pr) setMe(pr.data); else if (pid) setMe((await api.get(`/patients/${pid}`)).data)
   }, [])
   useEffect(() => { load() }, [load])
+  const loadBills = () => api.get('/billing/invoices').then((r) => setBills(r.data)).catch(() => {})
+  useEffect(() => { loadBills() }, [])
   useEffect(() => { if (me?.patient_id) { api.get(`/clinical/patients/${me.patient_id}/summary`).then((r) => setHealth(r.data)).catch(() => {}); api.get(`/lab/patients/${me.patient_id}/results`).then((r) => setLabs(r.data.orders)).catch(() => {}) } }, [me?.patient_id])
   const cancel = async (a: any) => { if (!window.confirm('Cancel this appointment?')) return
     try { await api.post(`/scheduling/appointments/${a.appointment_id}/cancel`, {}); setMsg({ tone: 'green', text: 'Appointment cancelled.' }); load() } catch (e) { setMsg({ tone: 'red', text: errorMessage(e) }) } }
@@ -38,6 +42,22 @@ export default function PortalHome() {
       </dl>
       <p className="mt-3 text-xs text-slate-500">Something wrong? Please tell the front desk at your next visit.</p>
     </Card>}
+    <Card title="My bills">
+      <Table rows={bills} rowKey={(b: any) => b.invoice_id} empty="No bills" columns={[
+        { key: 'n', header: 'Invoice #', render: (b: any) => <span className="font-mono">{b.invoice_number}</span> }, { key: 'd', header: 'Date', render: (b: any) => fmtDate(b.issued_at) },
+        { key: 't', header: 'Total', render: (b: any) => usd(b.total) }, { key: 'bal', header: 'Balance', render: (b: any) => <b>{usd(b.balance)}</b> }, { key: 's', header: 'Status', render: (b: any) => <InvoiceStatus inv={b} /> },
+        { key: 'x', header: '', render: (b: any) => <div className="flex justify-end gap-1"><Button size="sm" variant="ghost" onClick={() => openBlob(`/billing/invoices/${b.invoice_id}/pdf`)}>View</Button>
+          {b.balance > 0 && <Button size="sm" onClick={() => setPayBill({ inv: b, amount: String(b.balance), card_token: '', error: null })}>Pay online</Button>}</div> }]} />
+    </Card>
+    <Modal open={!!payBill} title={`Pay ${payBill?.inv.invoice_number ?? ''}`} onClose={() => setPayBill(null)}>
+      {payBill && <form className="space-y-3" onSubmit={async (e) => { e.preventDefault()
+        try { const r = await api.post(`/billing/invoices/${payBill.inv.invoice_id}/payments`, { amount: Number(payBill.amount), method: 'online', card_token: payBill.card_token }); setPayBill(null); setMsg({ tone: 'green', text: `Payment received. Receipt ${r.data.payment.receipt_number}.` }); loadBills() }
+        catch (err) { setPayBill({ ...payBill, error: errorMessage(err) }) } }}>
+        <Alert>{payBill.error}</Alert>
+        <Input label={`Amount (balance ${usd(payBill.inv.balance)})`} type="number" step="0.01" min={0.01} value={payBill.amount} onChange={(e) => setPayBill({ ...payBill, amount: e.target.value })} />
+        <CardTokenField value={payBill.card_token} onChange={(v) => setPayBill({ ...payBill, card_token: v })} />
+        <Button type="submit" disabled={!payBill.card_token}>Pay {usd(Number(payBill.amount || 0))}</Button></form>}
+    </Modal>
     {health && <div className="grid gap-4 sm:grid-cols-2">
       <Card title="My health conditions">{health.problems.filter((x: any) => x.status === 'active').length === 0 ? <p className="text-sm text-slate-500">None recorded</p>
         : <ul className="text-sm">{health.problems.filter((x: any) => x.status === 'active').map((x: any) => <li key={x.problem_id}>{x.description}</li>)}</ul>}</Card>

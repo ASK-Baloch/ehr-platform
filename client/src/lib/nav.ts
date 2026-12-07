@@ -11,6 +11,8 @@ export const NAV: NavItem[] = [
   { to: '/pharmacy', labelKey: 'dispensing', perms: ['pharmacy.dispense'] },
   { to: '/pharmacy/inventory', labelKey: 'inventory', perms: ['pharmacy.inventory', 'pharmacy.dispense'] },
   { to: '/pharmacy/margins', labelKey: 'margins', perms: ['pharmacy.inventory', 'finance.view'] },
+  { to: '/billing', labelKey: 'billing', perms: ['billing.manage'] },
+  { to: '/finance', labelKey: 'finance', perms: ['finance.view'] },
   { to: '/availability', labelKey: 'availability', perms: ['availability.manage'] },
   { to: '/admin/users', labelKey: 'users', perms: ['users.manage'] },
   { to: '/admin/roles', labelKey: 'roles', perms: ['users.manage', 'roles.manage'] },

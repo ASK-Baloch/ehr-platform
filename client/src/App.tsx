@@ -22,6 +22,9 @@ import Encounter from './pages/clinical/Encounter'
 import LabWorklist from './pages/lab/LabWorklist'
 import { DispenseQueue, DispenseRx } from './pages/pharmacy/Dispensing'
 import Inventory, { Margins } from './pages/pharmacy/Inventory'
+import { Claims, InvoiceList, NewInvoice } from './pages/billing/Invoices'
+import InvoiceDetail from './pages/billing/InvoiceDetail'
+import Finance from './pages/finance/Finance'
 import PortalHome from './pages/portal/PortalHome'
 import PortalRegister from './pages/portal/PortalRegister'
 import { setUnauthorizedHandler } from './lib/api'
@@ -74,6 +77,11 @@ export default function App() {
         <Route path="/pharmacy/rx/:id" element={<RequireAuth perms={['pharmacy.dispense']}><DispenseRx /></RequireAuth>} />
         <Route path="/pharmacy/inventory" element={<RequireAuth perms={['pharmacy.inventory', 'pharmacy.dispense']}><Inventory /></RequireAuth>} />
         <Route path="/pharmacy/margins" element={<RequireAuth perms={['pharmacy.inventory', 'finance.view']}><Margins /></RequireAuth>} />
+        <Route path="/billing" element={<RequireAuth perms={['billing.manage', 'finance.view']}><InvoiceList /></RequireAuth>} />
+        <Route path="/billing/new" element={<RequireAuth perms={['billing.manage']}><NewInvoice /></RequireAuth>} />
+        <Route path="/billing/claims" element={<RequireAuth perms={['billing.manage', 'finance.view']}><Claims /></RequireAuth>} />
+        <Route path="/billing/invoices/:id" element={<RequireAuth perms={['billing.manage', 'finance.view', 'portal.self']}><InvoiceDetail /></RequireAuth>} />
+        <Route path="/finance" element={<RequireAuth perms={['finance.view']}><Finance /></RequireAuth>} />
         <Route path="/availability" element={<RequireAuth perms={['availability.manage']}><Availability /></RequireAuth>} />
         <Route path="/admin/users" element={<RequireAuth perms={['users.manage']}><Users /></RequireAuth>} />
         <Route path="/admin/roles" element={<RequireAuth perms={['users.manage', 'roles.manage']}><Roles /></RequireAuth>} />

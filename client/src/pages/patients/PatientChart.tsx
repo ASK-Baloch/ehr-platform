@@ -8,6 +8,7 @@ import { Alert, Badge, Button, Card, Input, Modal, Select, Table, fmtDate, fmtDa
 import WebcamCapture from '../../components/WebcamCapture'
 import ClinicalTab from '../clinical/ClinicalTab'
 import { BillingTab } from '../billing/BillingTab'
+import ConsentPanel from '../../components/ConsentPanel'
 
 const age = (dob: string) => { const d = new Date(dob + 'T00:00:00'), n = new Date(); let a = n.getFullYear() - d.getFullYear(); if (n < new Date(n.getFullYear(), d.getMonth(), d.getDate())) a--; return a }
 
@@ -28,7 +29,7 @@ const SUB_PERMS: Record<SubKind, string[]> = { 'emergency-contacts': ['patients.
 export default function PatientChart() {
   const { id } = useParams(); const [params] = useSearchParams(); const can = useCan(); const navigate = useNavigate()
   const [p, setP] = useState<any>(null); const [hist, setHist] = useState<{ visits: any[]; appointments: any[] }>({ visits: [], appointments: [] })
-  const [tab, setTab] = useState<'overview' | 'clinical' | 'history' | 'billing'>((['clinical', 'billing'].includes(params.get('tab') ?? '') ? params.get('tab') : 'overview') as any)
+  const [tab, setTab] = useState<'overview' | 'clinical' | 'history' | 'billing' | 'privacy'>((['clinical', 'billing', 'privacy'].includes(params.get('tab') ?? '') ? params.get('tab') : 'overview') as any)
   const [photoUrl, setPhotoUrl] = useState<string | null>(null)
   const [sub, setSub] = useState<{ kind: SubKind; row: any } | null>(null)
   const [edit, setEdit] = useState<any | null>(null); const [photoOpen, setPhotoOpen] = useState(false)
@@ -113,11 +114,12 @@ export default function PatientChart() {
         {can('discharge.write') && admitted && <Button size="sm" variant="secondary" onClick={discharge}>Discharge</Button>}
         <Button size="sm" variant="secondary" onClick={() => openBlob(`/patients/${id}/card.pdf`)}>Print card</Button>
         {can('patients.export', 'patients.register') && <Button size="sm" variant="secondary" onClick={() => openBlob(`/patients/${id}/export.pdf`, `patient-${p.mrn}.pdf`)}>Export PDF</Button>}
+        {can('patients.export') && <Button size="sm" variant="secondary" onClick={() => openBlob(`/compliance/fhir/patients/${id}?purpose=treatment`, `patient-${p.mrn}-fhir-r4.json`).catch((e) => setError(errorMessage(e)))}>Export FHIR</Button>}
       </div>
     </div>
     <div role="tablist" className="flex gap-1 border-b">
-      {(['overview', ...(can('patients.view_clinical') ? ['clinical'] as const : []), 'history', ...(can('billing.manage', 'finance.view') ? ['billing'] as const : [])] as const).map((t) => <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)}
-        className={`-mb-px border-b-2 px-4 py-2 text-sm ${tab === t ? 'border-brand-600 font-medium text-brand-700' : 'border-transparent text-slate-600'}`}>{t === 'overview' ? 'Overview' : t === 'clinical' ? 'Clinical' : t === 'billing' ? 'Billing' : 'Visits & appointments'}</button>)}
+      {(['overview', ...(can('patients.view_clinical') ? ['clinical'] as const : []), 'history', ...(can('billing.manage', 'finance.view') ? ['billing'] as const : []), 'privacy'] as const).map((t) => <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)}
+        className={`-mb-px border-b-2 px-4 py-2 text-sm ${tab === t ? 'border-brand-600 font-medium text-brand-700' : 'border-transparent text-slate-600'}`}>{t === 'overview' ? 'Overview' : t === 'clinical' ? 'Clinical' : t === 'billing' ? 'Billing' : t === 'privacy' ? 'Privacy & consent' : 'Visits & appointments'}</button>)}
     </div>
     {tab === 'overview' && <div className="grid gap-4 lg:grid-cols-2">
       <Card title="Contact">
@@ -134,6 +136,11 @@ export default function PatientChart() {
       {subList('family-history', p.FamilyMedicalHistories, (f) => <><b>{f.relationship}:</b> {f.condition_name}{f.notes ? ` — ${f.notes}` : ''}</>)}
     </div>}
     {tab === 'billing' && <BillingTab patientId={p.patient_id} />}
+    {tab === 'privacy' && <div className="space-y-4">
+      <ConsentPanel patientId={p.patient_id} canEdit={can('consent.manage')} />
+      {can('audit.view') && <Card title="Who accessed this record" actions={<Button size="sm" variant="secondary" onClick={() => openBlob(`/compliance/patients/${id}/access-report?format=csv`, `access-report-${p.mrn}.csv`)}>Download access report</Button>}>
+        <p className="text-sm text-slate-600">Every view, change, print and export of this patient's record in the last 12 months (HIPAA accounting of disclosures).</p></Card>}
+    </div>}
     {tab === 'clinical' && <ClinicalTab patientId={p.patient_id} dob={p.date_of_birth} />}
     {tab === 'history' && <div className="space-y-4">
       <Card title="Visits (newest first)">

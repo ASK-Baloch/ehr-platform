@@ -26,6 +26,9 @@ import { Claims, InvoiceList, NewInvoice } from './pages/billing/Invoices'
 import InvoiceDetail from './pages/billing/InvoiceDetail'
 import Finance from './pages/finance/Finance'
 import PortalHome from './pages/portal/PortalHome'
+import Reports from './pages/reports/Reports'
+import Compliance from './pages/admin/Compliance'
+import Messages from './pages/messages/Messages'
 import PortalRegister from './pages/portal/PortalRegister'
 import { setUnauthorizedHandler } from './lib/api'
 import { fetchMe, sessionEnded } from './store/auth'
@@ -82,6 +85,9 @@ export default function App() {
         <Route path="/billing/claims" element={<RequireAuth perms={['billing.manage', 'finance.view']}><Claims /></RequireAuth>} />
         <Route path="/billing/invoices/:id" element={<RequireAuth perms={['billing.manage', 'finance.view', 'portal.self']}><InvoiceDetail /></RequireAuth>} />
         <Route path="/finance" element={<RequireAuth perms={['finance.view']}><Finance /></RequireAuth>} />
+        <Route path="/reports" element={<RequireAuth perms={['reports.view', 'finance.view']}><Reports /></RequireAuth>} />
+        <Route path="/messages" element={<RequireAuth perms={['messages.send']}><Messages /></RequireAuth>} />
+        <Route path="/admin/compliance" element={<RequireAuth perms={['audit.view', 'compliance.manage', 'settings.manage']}><Compliance /></RequireAuth>} />
         <Route path="/availability" element={<RequireAuth perms={['availability.manage']}><Availability /></RequireAuth>} />
         <Route path="/admin/users" element={<RequireAuth perms={['users.manage']}><Users /></RequireAuth>} />
         <Route path="/admin/roles" element={<RequireAuth perms={['users.manage', 'roles.manage']}><Roles /></RequireAuth>} />

@@ -9,6 +9,7 @@ import { logout } from '../store/auth'
 import { fetchNotifications, markAllRead, received } from '../store/notifications'
 import { useAppDispatch, useAppSelector } from '../store'
 import { Button, fmtDateTime } from './ui'
+import { BroadcastModal, EmergencyBanner } from './EmergencyAlerts'
 
 export default function Layout() {
   const { t, i18n } = useTranslation()
@@ -18,12 +19,15 @@ export default function Layout() {
   const navigate = useNavigate()
   const [bellOpen, setBellOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
+  const [emergencies, setEmergencies] = useState<{ notification_id: number; message: string; at: string }[]>([])
+  const [broadcast, setBroadcast] = useState(false)
   const { secondsLeft, stay } = useIdleTimeout(user.idle_timeout_minutes, () => dispatch(logout(t('sessionTimedOut'))))
 
   useEffect(() => {
     dispatch(fetchNotifications())
     const socket = io({ path: '/api/socket.io', withCredentials: true })
     socket.on('notification', (n) => dispatch(received(n)))
+    socket.on('emergency', (e) => setEmergencies((x) => [...x.filter((y) => y.notification_id !== e.notification_id), e]))
     return () => { socket.disconnect() }
   }, [dispatch])
 
@@ -35,7 +39,7 @@ export default function Layout() {
     <aside className={`${menuOpen ? 'block' : 'hidden'} fixed inset-y-0 z-40 w-60 shrink-0 border-r border-slate-200 bg-white lg:static lg:block`}>
       <div className="flex h-14 items-center gap-2 border-b px-4"><span className="grid h-8 w-8 place-items-center rounded-md bg-brand-600 font-bold text-white">+</span><span className="font-semibold">EHR</span></div>
       <nav aria-label="Main" className="space-y-0.5 p-2">
-        {items.map((n) => <NavLink key={n.to} to={n.to} end={n.to === '/pharmacy' || n.to === '/billing'} onClick={() => setMenuOpen(false)}
+        {items.map((n) => <NavLink key={n.to} to={n.to} end={n.to === '/pharmacy' || n.to === '/billing' || n.to === '/admin/compliance'} onClick={() => setMenuOpen(false)}
           className={({ isActive }) => `block rounded-md px-3 py-2 text-sm ${isActive ? 'bg-brand-50 font-medium text-brand-700' : 'text-slate-700 hover:bg-slate-100'}`}>{t(n.labelKey)}</NavLink>)}
       </nav>
     </aside>
@@ -44,6 +48,7 @@ export default function Layout() {
         <button className="rounded p-2 lg:hidden" aria-label="Menu" onClick={() => setMenuOpen(!menuOpen)}>☰</button>
         <div className="text-sm text-slate-600">{user.role_name}</div>
         <div className="flex items-center gap-3">
+          {user.permissions.includes('alerts.broadcast') && <Button variant="danger" size="sm" onClick={() => setBroadcast(true)}>{t('sendAlert')}</Button>}
           <label className="sr-only" htmlFor="lang">{t('language')}</label>
           <select id="lang" value={i18n.language} onChange={(e) => setLang(e.target.value)} className="rounded border border-slate-300 px-2 py-1 text-sm">
             <option value="en">English</option><option value="es">Español</option>
@@ -67,9 +72,11 @@ export default function Layout() {
           <Button variant="secondary" size="sm" onClick={() => dispatch(logout(undefined))}>{t('signOut')}</Button>
         </div>
       </header>
+      <EmergencyBanner alerts={emergencies} onDismiss={(id) => setEmergencies((x) => x.filter((y) => y.notification_id !== id))} />
       {user.mfa_setup_required && <div className="border-b border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-900">Your organization requires two-factor authentication. <NavLink className="font-medium underline" to="/account">Set it up now</NavLink>.</div>}
       <main id="main" className="flex-1 overflow-y-auto p-4 sm:p-6"><Outlet /></main>
     </div>
+    <BroadcastModal open={broadcast} onClose={() => setBroadcast(false)} />
     {secondsLeft !== null && <div className="fixed inset-0 z-[60] grid place-items-center bg-slate-900/50" role="alertdialog" aria-live="assertive">
       <div className="w-full max-w-sm rounded-lg bg-white p-6 text-center shadow-xl">
         <p className="mb-4">{t('idleWarning', { seconds: secondsLeft })}</p>

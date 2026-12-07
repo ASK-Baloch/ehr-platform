@@ -4,12 +4,10 @@ import { useTranslation } from 'react-i18next'
 import { api } from '../lib/api'
 import { useAppSelector, useCan } from '../store'
 import { Badge, Card, PageHeader, Table, fmtDateTime } from '../components/ui'
+import ClinicalDashboard from './clinical/ClinicalDashboard'
 
 /** F-002: one dashboard route that renders the workspace for the signed-in role. Later phases add each role's live widgets. */
 const WORKSPACES: Record<string, { title: string; items: string[] }> = {
-  doctor: { title: 'Doctor workspace', items: ["Today's appointments", 'Patient charts', 'SOAP notes', 'Prescriptions', 'Lab orders & results', 'Referrals'] },
-  nurse: { title: 'Nursing workspace', items: ['Vital signs', 'Medication administration', 'Care plans', 'Ward census'] },
-  receptionist: { title: 'Front desk', items: ['Register patient', 'Appointments', 'Walk-in queue', 'Billing'] },
   pharmacist: { title: 'Pharmacy', items: ['Prescriptions to dispense', 'Inventory', 'Low stock', 'Expiring batches'] },
   lab_technician: { title: 'Laboratory', items: ['Pending orders', 'Enter results', 'Critical values'] },
 }
@@ -42,6 +40,7 @@ export default function Dashboard() {
           { key: 's', header: '', render: () => <Badge tone="red">failed</Badge> }]} />
       </Card>}
     </>}
+    {['doctor', 'nurse', 'receptionist'].includes(user.role) && <ClinicalDashboard role={user.role} />}
     {ws && <Card title={ws.title}>
       <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{ws.items.map((i) => <li key={i} className="rounded-md border border-dashed border-slate-300 p-4 text-sm text-slate-500">{i}<div className="text-xs">Arrives in a later build phase</div></li>)}</ul>
     </Card>}

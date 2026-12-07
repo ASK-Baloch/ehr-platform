@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { api, errorMessage } from '../../lib/api'
 import { openBlob } from '../../lib/download'
 import { useAppSelector } from '../../store'
@@ -8,7 +9,7 @@ import BookingModal from '../../components/BookingModal'
 /** Patient portal (1.5.1 Patient Portal Self-Service): own details, appointments, and record download. */
 export default function PortalHome() {
   const user = useAppSelector((s) => s.auth.user)!
-  const [me, setMe] = useState<any>(null); const [appts, setAppts] = useState<any[]>([])
+  const [me, setMe] = useState<any>(null); const [health, setHealth] = useState<any>(null); const [appts, setAppts] = useState<any[]>([])
   const [booking, setBooking] = useState(false); const [resched, setResched] = useState<any | null>(null)
   const [msg, setMsg] = useState<{ tone: 'red' | 'green'; text: string } | null>(null)
   const load = useCallback(async () => {
@@ -17,6 +18,7 @@ export default function PortalHome() {
     const pr = await api.get('/portal/me').catch(() => null); if (pr) setMe(pr.data); else if (pid) setMe((await api.get(`/patients/${pid}`)).data)
   }, [])
   useEffect(() => { load() }, [load])
+  useEffect(() => { if (me?.patient_id) api.get(`/clinical/patients/${me.patient_id}/summary`).then((r) => setHealth(r.data)).catch(() => {}) }, [me?.patient_id])
   const cancel = async (a: any) => { if (!window.confirm('Cancel this appointment?')) return
     try { await api.post(`/scheduling/appointments/${a.appointment_id}/cancel`, {}); setMsg({ tone: 'green', text: 'Appointment cancelled.' }); load() } catch (e) { setMsg({ tone: 'red', text: errorMessage(e) }) } }
   return <div className="max-w-4xl space-y-4">
@@ -36,6 +38,16 @@ export default function PortalHome() {
       </dl>
       <p className="mt-3 text-xs text-slate-500">Something wrong? Please tell the front desk at your next visit.</p>
     </Card>}
+    {health && <div className="grid gap-4 sm:grid-cols-2">
+      <Card title="My health conditions">{health.problems.filter((x: any) => x.status === 'active').length === 0 ? <p className="text-sm text-slate-500">None recorded</p>
+        : <ul className="text-sm">{health.problems.filter((x: any) => x.status === 'active').map((x: any) => <li key={x.problem_id}>{x.description}</li>)}</ul>}</Card>
+      <Card title="My medications">{health.medications.filter((x: any) => x.status === 'active').length === 0 ? <p className="text-sm text-slate-500">None recorded</p>
+        : <ul className="text-sm">{health.medications.filter((x: any) => x.status === 'active').map((x: any) => <li key={x.patient_medication_id}><b>{x.name}</b> {[x.dosage, x.frequency].filter(Boolean).join(', ')}</li>)}</ul>}</Card>
+      <Card title="My immunizations">{health.immunizations.length === 0 ? <p className="text-sm text-slate-500">None recorded</p>
+        : <ul className="text-sm">{health.immunizations.map((x: any) => <li key={x.immunization_id}>{x.vaccine_name} · {fmtDate(x.administered_at)}</li>)}</ul>}</Card>
+      <Card title="My visits">{health.visits.length === 0 ? <p className="text-sm text-slate-500">No visits yet</p>
+        : <ul className="text-sm">{health.visits.slice(0, 8).map((v: any) => <li key={v.visit_id}><Link className="text-brand-700 hover:underline" to={`/visits/${v.visit_id}`}>{fmtDate(v.created_at)} · {v.doctor?.full_name ?? v.visit_type}</Link>{v.chief_complaint ? ` — ${v.chief_complaint}` : ''}</li>)}</ul>}</Card>
+    </div>}
     <BookingModal open={booking} onClose={() => setBooking(false)} onDone={() => { setMsg({ tone: 'green', text: 'Appointment booked. You will get a reminder before your visit.' }); load() }} selfService />
     <BookingModal open={!!resched} onClose={() => setResched(null)} onDone={() => { setMsg({ tone: 'green', text: 'Appointment moved.' }); load() }} reschedule={resched} />
   </div>

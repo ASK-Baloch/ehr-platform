@@ -16,6 +16,9 @@ export const DEFAULT_SETTINGS: Record<string, { value: unknown; description: str
   'retention.session_log_years': { value: 1, description: 'Session log retention (spec 2.4.2)' },
   'retention.backup_days': { value: 30, description: 'Backup retention (spec 2.4.2, N-012)' },
   'appointments.reminder_hours_before': { value: 24, description: 'When to send appointment reminders (F-043)' },
+  'lab.duplicate_window_hours': { value: 24, description: 'Warn when the same test is re-ordered for a patient within this many hours (UC-12)' },
+  'pharmacy.expiry_warning_days': { value: 90, description: 'Batches expiring within this many days are flagged (F-062)' },
+  'pharmacy.block_expired_dispense': { value: true, description: 'Block dispensing from expired batches; if off, warn only (UC-15 alt 2)' },
   'appointments.avg_consult_minutes': { value: 15, description: 'Used for estimated wait times (F-050)' },
 };
 

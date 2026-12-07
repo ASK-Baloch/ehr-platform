@@ -39,4 +39,7 @@ export function startJobs() {
   const tick = () => runAppointmentReminders().catch((e) => console.error('reminder job failed', e));
   timer = setInterval(tick, 5 * 60_000);
   setTimeout(tick, 10_000);
+  // inventory alerts: at most one per pharmacist per day (dedupe inside the job)
+  const inv = () => import('../routes/pharmacy').then((m) => m.runInventoryAlerts()).catch((e) => console.error('inventory alert job failed', e));
+  setInterval(inv, 60 * 60_000); setTimeout(inv, 30_000);
 }

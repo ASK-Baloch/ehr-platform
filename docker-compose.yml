@@ -3,6 +3,7 @@ name: ehr
 
 x-api: &api
   build: ./server
+  init: true
   restart: unless-stopped
   env_file: .env
   environment:

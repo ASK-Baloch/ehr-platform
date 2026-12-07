@@ -3,6 +3,7 @@ import { SystemSetting } from '../models';
 export const DEFAULT_SETTINGS: Record<string, { value: unknown; description: string }> = {
   'facility.name': { value: 'General Hospital', description: 'Facility name shown on cards, receipts and reports' },
   'facility.address': { value: '', description: 'Facility address for printed documents' },
+  'facility.timezone': { value: 'America/New_York', description: 'Facility time zone (IANA name) for schedules and reports' },
   'facility.npi': { value: '', description: 'Facility (Type 2) NPI for claims' },
   'facility.tax_id': { value: '', description: 'Facility EIN for claims' },
   'security.ip_allowlist': { value: [], description: 'If not empty, only these IPs/CIDRs may sign in (F-081). Example: 10.0.0.0/8' },

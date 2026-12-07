@@ -4,6 +4,7 @@ import { config } from './config';
 import { createApp } from './app';
 import { sequelize } from './db';
 import { setIo } from './services/realtime';
+import { startJobs } from './services/reminders';
 import { loadSession } from './middleware/auth';
 import { User, Role } from './models';
 
@@ -25,6 +26,8 @@ async function main() {
     } catch (e) { next(e as Error); }
   });
   setIo(io);
+  io.on('connection', (socket) => { socket.on('join-queue-display', () => socket.join('queue-display')); });
+  startJobs();
   server.listen(config.port, () => console.log(`EHR API listening on :${config.port}`));
 }
 

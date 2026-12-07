@@ -12,7 +12,7 @@ const fk = (allowNull = false) => ({ type: T.BIGINT, allowNull });
 const str = (len: number, allowNull = true) => ({ type: T.STRING(len), allowNull });
 const money = () => ({ type: T.DECIMAL(10, 2), allowNull: false });
 const def = (name: string, attrs: Record<string, any>, opts: Record<string, any> = {}): M =>
-  sequelize.define(name, attrs, { tableName: name.replace(/[A-Z]/g, (c, i) => (i ? '_' : '') + c.toLowerCase()), ...opts });
+  sequelize.define(name, attrs, { tableName: name.replace(/[A-Z]/g, (c, i) => (i ? '_' : '') + c.toLowerCase()), createdAt: 'created_at', updatedAt: 'updated_at', ...opts });
 
 /* ---------- 3.4.1 Access control ---------- */
 export const Role = def('Role', {

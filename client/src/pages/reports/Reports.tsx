@@ -16,7 +16,7 @@ export default function Reports() {
   const can = useCan()
   const tabs: [Tab, string][] = [['clinical', 'Clinical performance'], ['trends', 'Disease trends'], ['operations', 'Operations'], ['custom', 'Custom report'], ['extract', 'De-identified data']]
   const allowed = tabs.filter(([k]) => can('reports.view') || k === 'custom')
-  const [tab, setTabState] = useState<Tab>(allowed[0][0])
+  const [tab, setTabState] = useState<Tab>(() => { const q = new URLSearchParams(window.location.search).get('tab'); return (allowed.find(([k]) => k === q)?.[0] ?? allowed[0][0]) as Tab })
   const [from, setFrom] = useState(d(-29)); const [to, setTo] = useState(d(0))
   // trends need a longer window than the 30-day operational views
   const setTab = (t: Tab) => { setTabState(t); if (t === 'trends' && from > d(-150)) setFrom(d(-180)) }

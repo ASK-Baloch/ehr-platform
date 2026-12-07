@@ -137,6 +137,26 @@ Every requirement in the specification (`EHR_Management_System (1).pdf`) and the
 | UC-21 | Review Audit & Suspicious Access | Done | `routes/admin.ts`<br>`routes/compliance.ts`<br>`services/security-alerts.ts`<br>`services/security-monitor.ts` | `pages/admin/Compliance.tsx` | `compliance.test.ts` |
 | UC-22 | Send Notifications & Reminders | Done | `routes/compliance.ts`<br>`routes/notifications.ts`<br>`services/delivery.ts`<br>`services/reminders.ts` | `pages/messages/Messages.tsx`<br>`components/EmergencyAlerts.tsx` | `compliance.test.ts` |
 
+## Screens and interfaces (section 2.5)
+
+| Spec item | Where | Tests |
+|---|---|---|
+| Login and registration pages | `pages/auth/Login.tsx`, `pages/portal/PortalRegister.tsx` | `auth.test.ts`, `patients.test.ts` (F-025) |
+| Role-specific dashboards for all 8 roles | `pages/Dashboard.tsx` (admins: today's appointments, beds, money, stock, alerts), `pages/clinical/ClinicalDashboard.tsx` (doctor, nurse, front desk), `pages/OpsDashboard.tsx` (pharmacist, lab), `pages/portal/PortalHome.tsx` (patient) | `auth.test.ts` (F-002) |
+| Patient registration form | `pages/patients/RegisterPatient.tsx` | `patients.test.ts` |
+| Appointment calendar view | `components/WeekCalendar.tsx` (week), day list and doctor availability calendar | `scheduling.test.ts` |
+| Prescription editor with drug database | `pages/clinical/RxEditor.tsx` | `clinical.test.ts` (UC-11) |
+| Billing invoice generator | `pages/billing/Invoices.tsx`, `pages/billing/InvoiceDetail.tsx` | `billing.test.ts` |
+| Admin configuration panel | `pages/admin/Settings.tsx`, `Users.tsx`, `Roles.tsx`, `Departments.tsx` | `admin.test.ts` |
+| Report viewer with charts | `pages/reports/Reports.tsx`, `pages/finance/Finance.tsx` | `compliance.test.ts` (UC-19) |
+| Barcode scanner | `components/BarcodeInput.tsx` (USB scanner or camera) | `lab-pharmacy.test.ts` (barcode lookup) |
+| Thermal printer | 80 mm receipt: `services/billing-pdf.ts` `thermalReceiptPdf`, Thermal button on the invoice | `billing.test.ts` (F-067) |
+| Webcam | `components/WebcamCapture.tsx` (patient photo) | `patients.test.ts` (F-016) |
+| SMS gateway | `services/sms.ts` (Twilio) | `scheduling.test.ts` (F-043), `compliance.test.ts` (retries) |
+| Email | `services/mailer.ts` (SMTP) | `auth.test.ts` (F-003) |
+| Payment gateway | Stripe in `routes/billing.ts` (simulator when no key) | `billing.test.ts` (F-067) |
+| Cloud storage | `services/storage.ts`: local disk or any S3-compatible bucket (`STORAGE_DRIVER=s3`) | `storage.test.ts` (S3 test runs in CI) |
+
 ## Known gaps to close before go-live
 
 - **Translations (N-015):** page text beyond navigation and sign-in needs Urdu and Spanish translation by a native speaker.

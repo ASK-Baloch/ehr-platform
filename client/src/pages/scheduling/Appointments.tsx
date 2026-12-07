@@ -5,6 +5,7 @@ import { useAppSelector, useCan } from '../../store'
 import { Alert, Badge, Button, Card, Input, Modal, PageHeader, Select, Table } from '../../components/ui'
 import BookingModal from '../../components/BookingModal'
 import PatientPicker, { type PatientLite } from '../../components/PatientPicker'
+import WeekCalendar, { addDays, weekStart } from '../../components/WeekCalendar'
 
 const today = () => new Date().toLocaleDateString('en-CA')
 const time = (iso: string) => new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
@@ -12,7 +13,7 @@ const TONE: Record<string, 'blue' | 'green' | 'red' | 'amber' | 'slate'> = { sch
 
 export default function Appointments() {
   const can = useCan(); const user = useAppSelector((s) => s.auth.user)!; const [params] = useSearchParams()
-  const [date, setDate] = useState(today()); const [doctorId, setDoctorId] = useState(user.role === 'doctor' ? String(user.user_id) : '')
+  const [date, setDate] = useState(today()); const [view, setView] = useState<'day' | 'week'>(() => (localStorage.getItem('apptView') === 'week' ? 'week' : 'day')); const [doctorId, setDoctorId] = useState(user.role === 'doctor' ? String(user.user_id) : '')
   const [doctors, setDoctors] = useState<any[]>([]); const [rows, setRows] = useState<any[]>([])
   const [booking, setBooking] = useState(false); const [preset, setPreset] = useState<PatientLite | null>(null); const [resched, setResched] = useState<any | null>(null)
   const [walkIn, setWalkIn] = useState(false); const [wiPatient, setWiPatient] = useState<PatientLite | null>(null); const [wiDoctor, setWiDoctor] = useState('')
@@ -20,8 +21,11 @@ export default function Appointments() {
   const [error, setError] = useState<string | null>(null); const [notice, setNotice] = useState<string | null>(null)
 
   const load = useCallback(async () => {
-    const r = await api.get('/scheduling/appointments', { params: { date, doctorId: doctorId || undefined } }); setRows(r.data)
-  }, [date, doctorId])
+    const params = view === 'week' ? { from: weekStart(date), to: addDays(weekStart(date), 6) } : { date }
+    const r = await api.get('/scheduling/appointments', { params: { ...params, doctorId: doctorId || undefined } }); setRows(r.data)
+  }, [date, doctorId, view])
+  const switchView = (v: 'day' | 'week') => { setView(v); localStorage.setItem('apptView', v) }
+  const step = view === 'week' ? 7 : 1
   useEffect(() => { load() }, [load])
   useEffect(() => { api.get('/reference/doctors').then((r) => setDoctors(r.data)) }, [])
   useEffect(() => {
@@ -49,13 +53,17 @@ export default function Appointments() {
     <Alert tone="green">{notice}</Alert><Alert>{error}</Alert>
     <Card>
       <div className="mb-3 flex flex-wrap items-end gap-3">
-        <Button size="sm" variant="secondary" onClick={() => { const d = new Date(date + 'T12:00:00'); d.setDate(d.getDate() - 1); setDate(d.toLocaleDateString('en-CA')) }} aria-label="Previous day">←</Button>
+        <Button size="sm" variant="secondary" onClick={() => { const d = new Date(date + 'T12:00:00'); d.setDate(d.getDate() - step); setDate(d.toLocaleDateString('en-CA')) }} aria-label={view === 'week' ? 'Previous week' : 'Previous day'}>←</Button>
         <div className="w-44"><Input label="Date" type="date" value={date} onChange={(e) => setDate(e.target.value)} /></div>
-        <Button size="sm" variant="secondary" onClick={() => { const d = new Date(date + 'T12:00:00'); d.setDate(d.getDate() + 1); setDate(d.toLocaleDateString('en-CA')) }} aria-label="Next day">→</Button>
+        <Button size="sm" variant="secondary" onClick={() => { const d = new Date(date + 'T12:00:00'); d.setDate(d.getDate() + step); setDate(d.toLocaleDateString('en-CA')) }} aria-label={view === 'week' ? 'Next week' : 'Next day'}>→</Button>
         <Button size="sm" variant="ghost" onClick={() => setDate(today())}>Today</Button>
         <div className="w-64"><Select label="Doctor" value={doctorId} onChange={(e) => setDoctorId(e.target.value)}><option value="">All doctors</option>{doctors.map((d) => <option key={d.user_id} value={d.user_id}>{d.full_name}</option>)}</Select></div>
+        <div className="ms-auto flex rounded-md border" role="group" aria-label="View">
+          {(['day', 'week'] as const).map((v) => <button key={v} aria-pressed={view === v} onClick={() => switchView(v)}
+            className={`px-3 py-1.5 text-sm first:rounded-s-md last:rounded-e-md ${view === v ? 'bg-brand-600 text-white' : 'hover:bg-slate-50'}`}>{v === 'day' ? 'Day list' : 'Week calendar'}</button>)}
+        </div>
       </div>
-      <Table rows={rows} rowKey={(a) => a.appointment_id} empty="No appointments on this day" columns={[
+      {view === 'week' ? <WeekCalendar start={weekStart(date)} rows={rows} onPickDay={(d) => { setDate(d); switchView('day') }} /> : <Table rows={rows} rowKey={(a) => a.appointment_id} empty="No appointments on this day" columns={[
         { key: 't', header: 'Time', render: (a) => <span className="whitespace-nowrap font-medium">{time(a.appointment_at)}{a.is_walk_in && <Badge tone="amber">walk-in</Badge>}</span> },
         { key: 'p', header: 'Patient', render: (a) => <Link className="text-brand-700 hover:underline" to={`/patients/${a.Patient.patient_id}`}>{a.Patient.full_name}</Link> },
         { key: 'mrn', header: 'MRN', render: (a) => <span className="font-mono text-xs">{a.Patient.mrn}</span> },
@@ -70,7 +78,7 @@ export default function Appointments() {
           {can('appointments.manage') && ['scheduled', 'checked_in'].includes(a.status) && <Button size="sm" variant="ghost" onClick={() => { const r = window.prompt('Reason for cancelling (optional)'); if (r !== null) act(a, 'cancel', { reason: r || undefined }, 'Cancelled.') }}>Cancel</Button>}
           {can('appointments.manage') && a.status === 'scheduled' && <Button size="sm" variant="ghost" onClick={() => act(a, 'status', { status: 'no_show' }, 'Marked no-show.')}>No-show</Button>}
         </div> },
-      ]} />
+      ]} />}
     </Card>
     <BookingModal open={booking} onClose={() => setBooking(false)} onDone={() => { setNotice('Appointment booked.'); load() }} patient={preset} />
     <BookingModal open={!!resched} onClose={() => setResched(null)} onDone={() => { setNotice('Appointment moved.'); load() }} reschedule={resched} />

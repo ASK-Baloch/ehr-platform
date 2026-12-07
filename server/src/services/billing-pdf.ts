@@ -4,6 +4,7 @@ import { pdfFinish, pdfHeader, pdfKv, pdfSection, usDate } from './pdf';
 
 import { getSetting } from './settings';
 
+
 let currency = 'USD'; let taxLabel = 'Sales tax'; let taxReg = '';
 /** Loads currency and tax wording (US sales tax or Pakistan GST) before each document is drawn. */
 async function loadMoneySettings() {
@@ -61,6 +62,54 @@ export async function receiptPdf(pay: any, inv: any, out: Writable) {
   pdfSection(doc, 'Invoice balance');
   pdfKv(doc, [['Invoice total', usd(inv.total)], ['Total paid', usd(inv.net_paid)], ['Balance due', usd(inv.balance)]]);
   footer(doc, 'Keep this receipt for your records.');
+  await pdfFinish(doc, out);
+}
+
+/**
+ * Spec 2.5.2 thermal printer: the same receipt laid out for 80 mm roll printers (72 mm printable).
+ * The page is exactly as long as its content, so the printer cuts right after the last line.
+ */
+export async function thermalReceiptPdf(pay: any, inv: any, out: Writable) {
+  await loadMoneySettings();
+  const facility = await getSetting<string>('facility.name');
+  const address = await getSetting<string>('facility.address');
+  const W = 204; const M = 6; // 72 mm printable width in points, small side margins
+  const rows: [string, string][] = [
+    ['Receipt', pay.receipt_number], ['Date', new Date(pay.paid_at).toLocaleString('en-US', { dateStyle: 'short', timeStyle: 'short' })],
+    ['Invoice', inv.invoice_number], ['Patient', inv.Patient.full_name], ['MRN', inv.Patient.mrn], ['Method', String(pay.payment_method)],
+  ];
+  if (pay.reference ?? pay.processor_ref) rows.push(['Ref', String(pay.reference ?? pay.processor_ref)]);
+  const items = (inv.items ?? []) as any[];
+  const totals: [string, string][] = [['Invoice total', usd(inv.total)], ...(Number(inv.tax_total) ? [[taxLabel, usd(inv.tax_total)] as [string, string]] : []),
+    ['PAID NOW', usd(pay.amount)], ['Total paid', usd(inv.net_paid)], ['Balance due', usd(inv.balance)]];
+  for (const r of pay.Refunds ?? []) totals.push(['Refunded', usd(r.amount)]);
+
+  const draw = (doc: PDFKit.PDFDocument) => {
+    const line = () => { doc.moveDown(0.3); doc.moveTo(M, doc.y).lineTo(M + W, doc.y).dash(2, { space: 2 }).stroke('#000').undash(); doc.moveDown(0.3); };
+    const pair = (k: string, v: string, bold = false) => {
+      const y = doc.y; doc.font(bold ? 'Helvetica-Bold' : 'Helvetica').fontSize(bold ? 9 : 8);
+      doc.text(k, M, y, { width: W * 0.45 }); const h1 = doc.y;
+      doc.text(v, M + W * 0.45, y, { width: W * 0.55, align: 'right' }); doc.y = Math.max(h1, doc.y); doc.x = M;
+    };
+    doc.font('Helvetica-Bold').fontSize(11).text(facility, M, M, { width: W, align: 'center' });
+    if (address) doc.font('Helvetica').fontSize(7).text(address, { width: W, align: 'center' });
+    if (taxReg) doc.font('Helvetica').fontSize(7).text(`Tax reg. no. ${taxReg}`, { width: W, align: 'center' });
+    doc.moveDown(0.3).font('Helvetica-Bold').fontSize(9).text('PAYMENT RECEIPT', { width: W, align: 'center' });
+    line();
+    for (const [k, v] of rows) pair(k, v);
+    if (items.length) { line(); for (const it of items) pair(`${it.description} x${it.quantity}`, usd(it.line_total)); }
+    line();
+    for (const [k, v] of totals) pair(k, v, k === 'PAID NOW' || k === 'Balance due');
+    line();
+    doc.font('Helvetica').fontSize(7).text('Keep this receipt for your records. Thank you.', M, doc.y, { width: W, align: 'center' });
+    return doc.y + M;
+  };
+  // Measure on a throwaway page, then draw for real on a page cut to that height.
+  const probe = new PDFDocument({ size: [W + 2 * M, 5000], margin: M, autoFirstPage: true });
+  const height = Math.ceil(draw(probe)) + 4;
+  probe.end();
+  const doc = new PDFDocument({ size: [W + 2 * M, height], margin: M, info: { Title: pay.receipt_number } });
+  draw(doc);
   await pdfFinish(doc, out);
 }
 

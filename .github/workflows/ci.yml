@@ -27,6 +27,12 @@ jobs:
         options: >-
           --health-cmd "pg_isready -U ehr -d ehr_test"
           --health-interval 5s --health-timeout 5s --health-retries 10
+      s3:
+        # S3-compatible test server for the cloud storage driver (spec 2.5.3)
+        image: adobe/s3mock:5.2.3
+        env:
+          COM_ADOBE_TESTING_S3MOCK_STORE_INITIAL_BUCKETS: ehr-test
+        ports: ['9090:9090']
     defaults:
       run:
         working-directory: server
@@ -49,6 +55,7 @@ jobs:
       - run: npm test
         env:
           TEST_DATABASE_URL: postgres://ehr:ehr_dev_pw@localhost:5432/ehr_test
+          S3_TEST_ENDPOINT: http://localhost:9090
 
   client:
     name: Web build

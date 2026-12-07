@@ -6,9 +6,33 @@ import { useAppSelector, useCan } from '../store'
 import { Badge, Card, PageHeader, Table, fmtDateTime } from '../components/ui'
 import ClinicalDashboard from './clinical/ClinicalDashboard'
 import { LabDashboard, PharmacyDashboard } from './OpsDashboard'
+import { usd } from './billing/billing-lib'
 
-/** F-002: one dashboard route that renders the workspace for the signed-in role. Later phases add each role's live widgets. */
-const WORKSPACES: Record<string, { title: string; items: string[] }> = {
+/** F-002: one dashboard route that renders the workspace for the signed-in role. */
+
+/** Today at a glance for hospital and super admins (spec 2.5.1 role dashboards). */
+function AdminToday() {
+  const can = useCan()
+  const [ops, setOps] = useState<any>(null); const [alerts, setAlerts] = useState<number | null>(null)
+  useEffect(() => {
+    const d = new Date().toLocaleDateString('en-CA')
+    if (can('reports.view')) api.get('/reports/operations', { params: { from: d, to: d } }).then((r) => setOps(r.data)).catch(() => {})
+    if (can('audit.view')) api.get('/compliance/alerts', { params: { pageSize: 1 } }).then((r) => setAlerts(r.data.total)).catch(() => {})
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  if (!ops && alerts == null) return null
+  const beds = (ops?.beds ?? []).reduce((a: any, b: any) => ({ beds: a.beds + b.beds, occupied: a.occupied + b.occupied }), { beds: 0, occupied: 0 })
+  const tile = (label: string, value: any, sub: string | null, to: string) => <Card><div className="text-sm text-slate-500">{label}</div>
+    <div className="text-3xl font-semibold">{value ?? '—'}</div>{sub && <div className="text-xs text-slate-500">{sub}</div>}<Link className="text-sm text-brand-600" to={to}>Details →</Link></Card>
+  return <section aria-label="Today">
+    <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-slate-500">Today</h2>
+    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+      {ops && tile('Appointments', ops.appointments.total, `${ops.appointments.completed} completed · ${ops.appointments.walk_ins} walk-ins · ${ops.appointments.no_show} no-shows`, '/appointments')}
+      {ops && tile('Beds occupied', beds.beds ? `${beds.occupied}/${beds.beds}` : '—', beds.beds ? `${Math.round((100 * beds.occupied) / beds.beds)}% occupancy` : 'No wards set up', '/reports?tab=operations')}
+      {ops?.finance && tile('Collected', usd(ops.finance.collected), `${usd(ops.finance.billed)} billed`, '/finance')}
+      {ops && tile('Low-stock medicines', ops.pharmacy.low_stock_items, `${ops.pharmacy.dispenses} dispenses today`, '/pharmacy/inventory')}
+      {alerts != null && tile('Open security alerts', alerts, null, '/admin/compliance?tab=alerts')}
+    </div>
+  </section>
 }
 
 export default function Dashboard() {
@@ -23,9 +47,9 @@ export default function Dashboard() {
       .then(([u, d, a]) => setStats({ users: u.data.total, depts: d.data.length, failures: a.data.rows }))
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const ws = WORKSPACES[user.role]
   return <div className="space-y-6">
     <PageHeader title={t('welcome', { name: user.full_name })} subtitle={user.role_name} />
+    {['super_admin', 'hospital_admin'].includes(user.role) && <AdminToday />}
     {stats && <>
       <div className="grid gap-4 sm:grid-cols-3">
         <Card><div className="text-sm text-slate-500">Staff accounts</div><div className="text-3xl font-semibold">{stats.users}</div><Link className="text-sm text-brand-600" to="/admin/users">Manage users →</Link></Card>
@@ -42,8 +66,5 @@ export default function Dashboard() {
     {['doctor', 'nurse', 'receptionist'].includes(user.role) && <ClinicalDashboard role={user.role} />}
     {user.role === 'pharmacist' && <PharmacyDashboard />}
     {user.role === 'lab_technician' && <LabDashboard />}
-    {ws && <Card title={ws.title}>
-      <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{ws.items.map((i) => <li key={i} className="rounded-md border border-dashed border-slate-300 p-4 text-sm text-slate-500">{i}<div className="text-xs">Arrives in a later build phase</div></li>)}</ul>
-    </Card>}
   </div>
 }

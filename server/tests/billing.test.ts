@@ -92,6 +92,14 @@ describe('UC-17 invoices', () => {
       const card = await fd.post(`/api/billing/invoices/${invId}/payments`).send({ amount: 10, method: 'card', card_token: 'pm_card_visa' });
       expect(card.status).toBe(201);
       expect((await fd.get(`/api/billing/payments/${cash.body.payment.payment_id}/receipt.pdf`)).status).toBe(200);
+      // spec 2.5.2: 80 mm thermal receipt, 216 pt wide, cut to the content's height
+      const th = await fd.get(`/api/billing/payments/${cash.body.payment.payment_id}/receipt.pdf?format=thermal`).buffer(true)
+        .parse((res, cb) => { const c: Buffer[] = []; res.on('data', (d: Buffer) => c.push(d)); res.on('end', () => cb(null, Buffer.concat(c))); });
+      expect(th.status).toBe(200);
+      const box = /MediaBox \[0 0 ([\d.]+) ([\d.]+)\]/.exec((th.body as Buffer).toString('latin1'));
+      expect(Number(box![1])).toBe(216);
+      expect(Number(box![2])).toBeGreaterThan(150);
+      expect(Number(box![2])).toBeLessThan(800);
     });
 
     it('F-070: incomplete claim stays draft with problems; complete claim submits, gets approved and paid', async () => {

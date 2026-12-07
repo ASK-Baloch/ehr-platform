@@ -64,7 +64,7 @@ export default function InvoiceDetail() {
         { key: 'm', header: 'Method', render: (p: any) => <>{p.payment_method}{p.reference ? <span className="text-slate-500"> · {p.reference}</span> : ''}</> },
         { key: 'a', header: 'Amount', render: (p: any) => usd(p.amount) },
         { key: 'rf', header: 'Refunds', render: (p: any) => (p.Refunds ?? []).map((r: any) => <div key={r.refund_id} className="text-red-700">-{usd(r.amount)} · {r.reason}</div>) },
-        { key: 'x', header: '', render: (p: any) => <div className="flex justify-end gap-1"><Button size="sm" variant="ghost" onClick={() => openBlob(`/billing/payments/${p.payment_id}/receipt.pdf`)}>Receipt</Button>
+        { key: 'x', header: '', render: (p: any) => <div className="flex justify-end gap-1"><Button size="sm" variant="ghost" onClick={() => openBlob(`/billing/payments/${p.payment_id}/receipt.pdf`)}>Receipt</Button><Button size="sm" variant="ghost" title="80 mm receipt for thermal printers" onClick={() => openBlob(`/billing/payments/${p.payment_id}/receipt.pdf?format=thermal`)}>Thermal</Button>
           {billing && <Button size="sm" variant="ghost" onClick={() => { setError(null); setRefund({ payment: p, amount: '', reason: '' }) }}>Refund</Button>}</div> }]} />
     </Card>
     {billing && <Card title="Insurance claims" actions={open && <Button size="sm" variant="secondary" onClick={openClaim}>New claim</Button>}>

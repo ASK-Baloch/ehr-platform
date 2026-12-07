@@ -35,7 +35,7 @@ export default function Layout() {
     <aside className={`${menuOpen ? 'block' : 'hidden'} fixed inset-y-0 z-40 w-60 shrink-0 border-r border-slate-200 bg-white lg:static lg:block`}>
       <div className="flex h-14 items-center gap-2 border-b px-4"><span className="grid h-8 w-8 place-items-center rounded-md bg-brand-600 font-bold text-white">+</span><span className="font-semibold">EHR</span></div>
       <nav aria-label="Main" className="space-y-0.5 p-2">
-        {items.map((n) => <NavLink key={n.to} to={n.to} end={n.to === '/pharmacy'} onClick={() => setMenuOpen(false)}
+        {items.map((n) => <NavLink key={n.to} to={n.to} end={n.to === '/pharmacy' || n.to === '/billing'} onClick={() => setMenuOpen(false)}
           className={({ isActive }) => `block rounded-md px-3 py-2 text-sm ${isActive ? 'bg-brand-50 font-medium text-brand-700' : 'text-slate-700 hover:bg-slate-100'}`}>{t(n.labelKey)}</NavLink>)}
       </nav>
     </aside>

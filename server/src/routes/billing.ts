@@ -87,6 +87,9 @@ async function refreshStatus(inv: any, t?: any) {
 }
 
 /* ---------- Reference ---------- */
+billingRouter.get('/config', (_req, res) => {
+  res.json({ card_processor: process.env.STRIPE_SECRET_KEY ? 'stripe' : 'simulator', stripe_publishable_key: process.env.STRIPE_PUBLISHABLE_KEY ?? null });
+});
 billingRouter.get('/services', requirePermission(BILLING), asyncHandler(async (_req, res) => {
   res.json({ services: await feeSchedule(), default_tax_percent: await getSetting<number>('billing.default_tax_percent') });
 }));

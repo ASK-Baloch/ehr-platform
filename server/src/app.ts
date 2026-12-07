@@ -1,0 +1,38 @@
+import express from 'express';
+import helmet from 'helmet';
+import cookieParser from 'cookie-parser';
+import { csrf } from './middleware/security';
+import { errorHandler } from './utils/http';
+import { authRouter } from './routes/auth';
+import { adminRouter } from './routes/admin';
+import { notificationsRouter } from './routes/notifications';
+import { audit } from './services/audit';
+
+export function createApp() {
+  const app = express();
+  app.set('trust proxy', 1); // behind Nginx (spec 1.7.3)
+  app.disable('x-powered-by');
+  app.use(helmet({ contentSecurityPolicy: { directives: { defaultSrc: ["'self'"], imgSrc: ["'self'", 'data:', 'blob:'] } } })); // N-007
+  app.use(express.json({ limit: '2mb' }));
+  app.use(cookieParser());
+  app.use((_req, res, next) => { res.set('Cache-Control', 'no-store'); next(); }); // PHI must not be cached
+  app.get('/api/health', (_req, res) => { res.json({ ok: true }); });
+  app.use('/api', csrf); // N-008
+
+  // F-077: every state-changing request is recorded, in addition to the specific audit events written by each route.
+  app.use('/api', (req, res, next) => {
+    if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method) && !req.path.startsWith('/auth/login')) {
+      res.on('finish', () => {
+        if (res.statusCode >= 400) void audit(req, { action: `${req.method} ${req.baseUrl}${req.route?.path ?? req.path}`, entityType: 'Request', success: false, details: { status: res.statusCode } });
+      });
+    }
+    next();
+  });
+
+  app.use('/api/auth', authRouter);
+  app.use('/api/admin', adminRouter);
+  app.use('/api/notifications', notificationsRouter);
+  app.use('/api', (_req, res) => { res.status(404).json({ error: 'Not found' }); });
+  app.use(errorHandler);
+  return app;
+}

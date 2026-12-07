@@ -6,7 +6,9 @@ RUN npm ci
 COPY client ./
 RUN npm run build
 
-FROM nginxinc/nginx-unprivileged:1.27-alpine
+FROM nginxinc/nginx-unprivileged:stable-alpine
+USER root
+RUN apk upgrade --no-cache
 COPY deploy/nginx/nginx.conf /etc/nginx/nginx.conf
 COPY --from=web /web/dist /usr/share/nginx/html
 USER nginx

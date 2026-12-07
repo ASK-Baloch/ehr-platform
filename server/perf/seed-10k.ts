@@ -2,6 +2,7 @@
  * N-004: loads 10,000 synthetic patients (with records, visits, vitals and diagnoses) for performance checks.
  * Usage: npx tsx perf/seed-10k.ts [count]   — run against a dev/staging database, never production.
  */
+import { isProd } from '../src/config';
 import { sequelize } from '../src/db';
 import { MedicalRecord, Patient, ProblemListItem, User, Visit, VitalSign } from '../src/models';
 
@@ -12,6 +13,7 @@ const STATES = ['NY', 'CA', 'TX', 'FL', 'IL', 'PA', 'OH', 'GA'];
 const pick = <T>(a: T[], i: number) => a[i % a.length];
 
 (async () => {
+  if (isProd) throw new Error('Synthetic patients must never be loaded in production');
   const count = Number(process.argv[2] ?? 10_000);
   const doctor: any = await User.findOne({ where: { username: 'dr.smith' } });
   const nurse: any = await User.findOne({ where: { username: 'nurse.kim' } });

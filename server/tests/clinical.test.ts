@@ -196,6 +196,18 @@ describe('referrals, nursing and discharge', () => {
     expect((await nurse.post(`/api/clinical/visits/${visitId}/medication-administrations`).send({ medicine_name: 'Amlodipine 5 mg', dose_given: '5 mg', route: 'PO' })).status).toBe(201);
   });
 
+  it('F-035: uploads a medical image to the visit and serves it back; front desk cannot read it', async () => {
+    const doc = await login('dr.smith');
+    const png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
+    expect((await doc.post(`/api/clinical/visits/${visitId}/images`).send({ dataUrl: png, image_type: 'Hologram' })).status).toBe(400);
+    const up = await doc.post(`/api/clinical/visits/${visitId}/images`).send({ dataUrl: png, image_type: 'X-ray', description: 'Chest PA' });
+    expect(up.status).toBe(201);
+    const file = await doc.get(`/api/clinical/images/${up.body.image_id}/file`);
+    expect(file.status).toBe(200);
+    expect(file.headers['content-type']).toMatch(/image\/png/);
+    expect((await (await login('frontdesk')).get(`/api/clinical/images/${up.body.image_id}/file`)).status).toBe(403);
+  });
+
   it('F-057: discharge summary closes the visit; closed visits refuse new data', async () => {
     const doc = await login('dr.smith');
     const ds = await doc.post(`/api/clinical/visits/${visitId}/discharge-summary`).send({ summary_text: 'BP controlled on amlodipine. Stable for discharge.', diagnosis: 'I10 Essential hypertension',

@@ -6,6 +6,9 @@ import { errorHandler } from './utils/http';
 import { authRouter } from './routes/auth';
 import { adminRouter } from './routes/admin';
 import { notificationsRouter } from './routes/notifications';
+import { patientsRouter, referenceRouter } from './routes/patients';
+import { schedulingRouter } from './routes/appointments';
+import { portalRouter } from './routes/portal';
 import { audit } from './services/audit';
 
 export function createApp() {
@@ -13,7 +16,7 @@ export function createApp() {
   app.set('trust proxy', 1); // behind Nginx (spec 1.7.3)
   app.disable('x-powered-by');
   app.use(helmet({ contentSecurityPolicy: { directives: { defaultSrc: ["'self'"], imgSrc: ["'self'", 'data:', 'blob:'] } } })); // N-007
-  app.use(express.json({ limit: '2mb' }));
+  app.use(express.json({ limit: '25mb' }));
   app.use(cookieParser());
   app.use((_req, res, next) => { res.set('Cache-Control', 'no-store'); next(); }); // PHI must not be cached
   app.get('/api/health', (_req, res) => { res.json({ ok: true }); });
@@ -32,6 +35,10 @@ export function createApp() {
   app.use('/api/auth', authRouter);
   app.use('/api/admin', adminRouter);
   app.use('/api/notifications', notificationsRouter);
+  app.use('/api/patients', patientsRouter);
+  app.use('/api/reference', referenceRouter);
+  app.use('/api/scheduling', schedulingRouter);
+  app.use('/api/portal', portalRouter);
   app.use('/api', (_req, res) => { res.status(404).json({ error: 'Not found' }); });
   app.use(errorHandler);
   return app;

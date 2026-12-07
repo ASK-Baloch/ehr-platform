@@ -5,11 +5,10 @@ import { api } from '../lib/api'
 import { useAppSelector, useCan } from '../store'
 import { Badge, Card, PageHeader, Table, fmtDateTime } from '../components/ui'
 import ClinicalDashboard from './clinical/ClinicalDashboard'
+import { LabDashboard, PharmacyDashboard } from './OpsDashboard'
 
 /** F-002: one dashboard route that renders the workspace for the signed-in role. Later phases add each role's live widgets. */
 const WORKSPACES: Record<string, { title: string; items: string[] }> = {
-  pharmacist: { title: 'Pharmacy', items: ['Prescriptions to dispense', 'Inventory', 'Low stock', 'Expiring batches'] },
-  lab_technician: { title: 'Laboratory', items: ['Pending orders', 'Enter results', 'Critical values'] },
 }
 
 export default function Dashboard() {
@@ -41,6 +40,8 @@ export default function Dashboard() {
       </Card>}
     </>}
     {['doctor', 'nurse', 'receptionist'].includes(user.role) && <ClinicalDashboard role={user.role} />}
+    {user.role === 'pharmacist' && <PharmacyDashboard />}
+    {user.role === 'lab_technician' && <LabDashboard />}
     {ws && <Card title={ws.title}>
       <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{ws.items.map((i) => <li key={i} className="rounded-md border border-dashed border-slate-300 p-4 text-sm text-slate-500">{i}<div className="text-xs">Arrives in a later build phase</div></li>)}</ul>
     </Card>}

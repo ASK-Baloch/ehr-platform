@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { api, errorMessage } from '../../lib/api'
 import { useCan } from '../../store'
-import { Alert, Badge, Button, Card, Input, Modal, PageHeader, Select, Table, fmtDate } from '../../components/ui'
+import { DollarSign, Package, TrendingUp } from 'lucide-react'
+import { Alert, Badge, Button, Card, Input, Kpi, Modal, PageHeader, Select, Table, fmtDate } from '../../components/ui'
 import BarcodeInput from '../../components/BarcodeInput'
 
 /** UC-15 inventory: stock, reorder levels, batches and expiry (F-061, F-062), barcode lookup (F-063). */
@@ -126,9 +127,9 @@ export function Margins() {
     <PageHeader title="Medicine profit margins" actions={<Button variant="secondary" onClick={csv}>Export CSV</Button>} />
     <div className="flex flex-wrap items-end gap-3"><Input label="From" type="date" value={from} onChange={(e) => setFrom(e.target.value)} /><Input label="To" type="date" value={to} onChange={(e) => setTo(e.target.value)} /></div>
     <div className="grid gap-4 sm:grid-cols-3">
-      <Card><div className="text-sm text-slate-500">Revenue (dispensed)</div><div className="text-2xl font-semibold">{money(tot.revenue)}</div></Card>
-      <Card><div className="text-sm text-slate-500">Cost of goods</div><div className="text-2xl font-semibold">{money(tot.cogs)}</div></Card>
-      <Card><div className="text-sm text-slate-500">Gross profit</div><div className="text-2xl font-semibold">{money(tot.revenue - tot.cogs)}</div></Card>
+      <Kpi compact label="Revenue (dispensed)" icon={TrendingUp} tone="ok" value={<span className="text-ok">{money(tot.revenue)}</span>} />
+      <Kpi compact label="Cost of goods" icon={Package} value={money(tot.cogs)} />
+      <Kpi compact label="Gross profit" icon={DollarSign} tone={tot.revenue - tot.cogs < 0 ? 'alert' : 'ok'} value={<span className={tot.revenue - tot.cogs < 0 ? 'text-crit' : 'text-ok'}>{money(tot.revenue - tot.cogs)}</span>} />
     </div>
     <Table rows={rows} rowKey={(r: any) => r.medicine_id} columns={[
       { key: 'n', header: 'Medicine', render: (r: any) => r.name }, { key: 'p', header: 'Price', render: (r: any) => money(r.unit_price) }, { key: 'c', header: 'Avg cost', render: (r: any) => money(r.avg_unit_cost) },

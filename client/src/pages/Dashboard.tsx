@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { api } from '../lib/api'
 import { useAppSelector, useCan } from '../store'
-import { Badge, Card, PageHeader, Table, fmtDateTime } from '../components/ui'
+import { BedDouble, Building2, CalendarDays, DollarSign, ShieldAlert, TriangleAlert, Users } from 'lucide-react'
+import { Badge, Card, Kpi, PageHeader, Table, fmtDateTime } from '../components/ui'
 import ClinicalDashboard from './clinical/ClinicalDashboard'
 import { LabDashboard, PharmacyDashboard } from './OpsDashboard'
 import { usd } from './billing/billing-lib'
+import { facilityToday } from '../lib/facilityTime'
 
 /** F-002: one dashboard route that renders the workspace for the signed-in role. */
 
@@ -15,22 +16,23 @@ function AdminToday() {
   const can = useCan()
   const [ops, setOps] = useState<any>(null); const [alerts, setAlerts] = useState<number | null>(null)
   useEffect(() => {
-    const d = new Date().toLocaleDateString('en-CA')
+    const d = facilityToday()
     if (can('reports.view')) api.get('/reports/operations', { params: { from: d, to: d } }).then((r) => setOps(r.data)).catch(() => {})
     if (can('audit.view')) api.get('/compliance/alerts', { params: { pageSize: 1 } }).then((r) => setAlerts(r.data.total)).catch(() => {})
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
   if (!ops && alerts == null) return null
   const beds = (ops?.beds ?? []).reduce((a: any, b: any) => ({ beds: a.beds + b.beds, occupied: a.occupied + b.occupied }), { beds: 0, occupied: 0 })
-  const tile = (label: string, value: any, sub: string | null, to: string) => <Card><div className="text-sm text-slate-500">{label}</div>
-    <div className="text-3xl font-semibold">{value ?? '—'}</div>{sub && <div className="text-xs text-slate-500">{sub}</div>}<Link className="text-sm text-brand-600" to={to}>Details →</Link></Card>
   return <section aria-label="Today">
-    <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-slate-500">Today</h2>
+    <h2 className="mb-2 text-xs font-semibold uppercase tracking-[0.08em] text-ink-muted">Today</h2>
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-      {ops && tile('Appointments', ops.appointments.total, `${ops.appointments.completed} completed · ${ops.appointments.walk_ins} walk-ins · ${ops.appointments.no_show} no-shows`, '/appointments')}
-      {ops && tile('Beds occupied', beds.beds ? `${beds.occupied}/${beds.beds}` : '—', beds.beds ? `${Math.round((100 * beds.occupied) / beds.beds)}% occupancy` : 'No wards set up', '/reports?tab=operations')}
-      {ops?.finance && tile('Collected', usd(ops.finance.collected), `${usd(ops.finance.billed)} billed`, '/finance')}
-      {ops && tile('Low-stock medicines', ops.pharmacy.low_stock_items, `${ops.pharmacy.dispenses} dispenses today`, '/pharmacy/inventory')}
-      {alerts != null && tile('Open security alerts', alerts, null, '/admin/compliance?tab=alerts')}
+      {ops && <Kpi label="Appointments" icon={CalendarDays} value={ops.appointments.total} to="/appointments"
+        sub={`${ops.appointments.completed} completed · ${ops.appointments.walk_ins} walk-ins · ${ops.appointments.no_show} no-shows`} />}
+      {ops && <Kpi label="Beds occupied" icon={BedDouble} value={beds.beds ? `${beds.occupied}/${beds.beds}` : '—'} to="/reports?tab=operations"
+        sub={beds.beds ? `${Math.round((100 * beds.occupied) / beds.beds)}% occupancy` : 'No wards set up'} />}
+      {ops?.finance && <Kpi label="Collected" icon={DollarSign} tone="ok" value={<span className="text-ok">{usd(ops.finance.collected)}</span>} sub={`${usd(ops.finance.billed)} billed`} to="/finance" />}
+      {ops && <Kpi label="Low-stock medicines" icon={TriangleAlert} tone="warn" highlight={ops.pharmacy.low_stock_items > 0} value={ops.pharmacy.low_stock_items}
+        sub={`${ops.pharmacy.dispenses} dispenses today`} to="/pharmacy/inventory" />}
+      {alerts != null && <Kpi label="Open security alerts" icon={ShieldAlert} tone="alert" highlight={alerts > 0} value={alerts} to="/admin/compliance?tab=alerts" />}
     </div>
   </section>
 }
@@ -52,9 +54,9 @@ export default function Dashboard() {
     {['super_admin', 'hospital_admin'].includes(user.role) && <AdminToday />}
     {stats && <>
       <div className="grid gap-4 sm:grid-cols-3">
-        <Card><div className="text-sm text-slate-500">Staff accounts</div><div className="text-3xl font-semibold">{stats.users}</div><Link className="text-sm text-brand-600" to="/admin/users">Manage users →</Link></Card>
-        <Card><div className="text-sm text-slate-500">Departments</div><div className="text-3xl font-semibold">{stats.depts}</div><Link className="text-sm text-brand-600" to="/admin/departments">Manage departments →</Link></Card>
-        <Card><div className="text-sm text-slate-500">Recent failed actions</div><div className="text-3xl font-semibold">{stats.failures.length}</div><Link className="text-sm text-brand-600" to="/admin/audit">Open audit log →</Link></Card>
+        <Kpi label="Staff accounts" icon={Users} value={stats.users} to="/admin/users" linkText="Manage users" />
+        <Kpi label="Departments" icon={Building2} value={stats.depts} to="/admin/departments" linkText="Manage departments" />
+        <Kpi label="Recent failed actions" icon={ShieldAlert} tone="alert" highlight={stats.failures.length > 0} value={stats.failures.length} to="/admin/audit" linkText="Open audit log" />
       </div>
       {stats.failures.length > 0 && <Card title="Recent failed sign-ins and denied actions">
         <Table rows={stats.failures} rowKey={(r) => r.audit_log_id} columns={[

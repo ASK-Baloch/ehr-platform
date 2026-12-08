@@ -2,10 +2,12 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { api, errorMessage } from '../../lib/api'
 import { useCan } from '../../store'
-import { Alert, Badge, Button, Card, Table, fmtDate, fmtDateTime } from '../../components/ui'
+import { CalendarDays, Send, Stethoscope } from 'lucide-react'
+import { Alert, Badge, Button, Card, Kpi, Table, fmtDate, fmtDateTime } from '../../components/ui'
+import { facilityToday, fmtTime } from '../../lib/facilityTime'
 
 /** F-002 role workspaces: doctor (today's patients, open encounters, referrals), nurse (ward census), front desk (follow-ups to book). */
-const today = () => new Date().toLocaleDateString('en-CA')
+const today = () => facilityToday()
 const lastVitals = (v: any) => { const s = v.VitalSigns?.[0]; if (!s) return '—'; return [s.blood_pressure && `BP ${s.blood_pressure}`, s.pulse_bpm && `P ${s.pulse_bpm}`, s.spo2_percent && `SpO₂ ${s.spo2_percent}%`].filter(Boolean).join(' · ') || '—' }
 const hasCritical = (v: any) => Object.values(v.VitalSigns?.[0]?.abnormal_flags ?? {}).some((f: any) => String(f).startsWith('critical'))
 
@@ -45,13 +47,13 @@ export default function ClinicalDashboard({ role }: { role: string }) {
   return <div className="space-y-4">
     <Alert>{error}</Alert>
     {role === 'doctor' && <div className="grid gap-4 sm:grid-cols-3">
-      <Card><div className="text-sm text-slate-500">Today's appointments</div><div className="text-3xl font-semibold">{appts.length}</div></Card>
-      <Card><div className="text-sm text-slate-500">Open encounters</div><div className="text-3xl font-semibold">{openVisits.length}</div></Card>
-      <Card><div className="text-sm text-slate-500">New referrals</div><div className="text-3xl font-semibold">{referrals.length}</div></Card>
+      <Kpi label="Today's appointments" icon={CalendarDays} value={appts.length} />
+      <Kpi label="Open encounters" icon={Stethoscope} value={openVisits.length} />
+      <Kpi label="New referrals" icon={Send} value={referrals.length} />
     </div>}
     {role === 'doctor' && <Card title="Today's schedule" actions={<Link to="/queue"><Button size="sm" variant="secondary">Queue</Button></Link>}>
       <Table rows={appts} rowKey={(a: any) => a.appointment_id} empty="No appointments today" columns={[
-        { key: 't', header: 'Time', render: (a: any) => new Date(a.appointment_at).toLocaleTimeString('en-US', { timeStyle: 'short' }) },
+        { key: 't', header: 'Time', render: (a: any) => fmtTime(a.appointment_at, { timeStyle: 'short' }) },
         { key: 'p', header: 'Patient', render: (a: any) => <Link className="text-brand-700 hover:underline" to={`/patients/${a.patient_id}?tab=clinical`}>{a.Patient?.full_name}</Link> },
         { key: 'r', header: 'Reason', render: (a: any) => a.reason ?? '' },
         { key: 's', header: 'Status', render: (a: any) => <Badge tone={a.status === 'checked_in' ? 'amber' : a.status === 'completed' ? 'green' : a.status === 'no_show' ? 'red' : 'blue'}>{a.status.replace('_', ' ')}</Badge> },

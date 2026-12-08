@@ -5,13 +5,14 @@ import { openBlob } from '../../lib/download'
 import { useCan } from '../../store'
 import { Alert, Badge, Button, Card, Input, Modal, PageHeader, Pager, Select, Table, Textarea, fmtDateTime } from '../../components/ui'
 import { Stat } from '../../components/Charts'
+import { facilityDayOffset } from '../../lib/facilityTime'
 
 /** Security & compliance (spec 2.2.7, UC-21): alerts, compliance report, consent coverage, backups, retention, delivery log. */
 type Tab = 'alerts' | 'report' | 'consent' | 'backups' | 'retention' | 'deliveries'
 const RULES: Record<string, string> = { mass_access: 'Many records opened', after_hours: 'After-hours access', failed_logins: 'Failed sign-in burst', bulk_export: 'Bulk export', access_denied: 'Repeated access denied' }
 const SEV: Record<string, 'red' | 'amber' | 'slate'> = { high: 'red', medium: 'amber', low: 'slate' }
 const STATUS_TONE: Record<string, 'red' | 'amber' | 'green' | 'slate'> = { open: 'red', acknowledged: 'amber', resolved: 'green', false_positive: 'slate', pass: 'green', warn: 'amber', fail: 'red', sent: 'green', failed: 'red', abandoned: 'slate', success: 'green', running: 'amber' }
-const d = (offset: number) => { const x = new Date(); x.setDate(x.getDate() + offset); return x.toLocaleDateString('en-CA') }
+const d = (offset: number) => facilityDayOffset(offset)
 const bytes = (n: number) => (n > 1e6 ? `${(n / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1e3))} KB`)
 
 export default function Compliance() {

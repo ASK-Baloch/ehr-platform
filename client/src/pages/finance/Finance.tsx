@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { api, errorMessage } from '../../lib/api'
 import { useCan } from '../../store'
-import { Alert, Badge, Button, Card, Input, Modal, PageHeader, Select, Table, fmtDate } from '../../components/ui'
+import { ChartColumn, Clock, Landmark, Percent, Receipt, Stethoscope, TrendingUp, Wallet } from 'lucide-react'
+import { Alert, Badge, Button, Card, Input, Kpi, Modal, PageHeader, Select, Table, fmtDate } from '../../components/ui'
 import { usd, taxLabel } from '../billing/billing-lib'
 
 /** 1.5.4 finance: daily/weekly reports (F-071), sales tax (F-075), expenses and budgets. */
@@ -19,16 +20,16 @@ function Bars({ rows, label }: { rows: { period: string; value: number }[]; labe
   const y = (v: number) => P.t + (1 - v / max) * (H - P.t - P.b)
   const ticks = [0, max / 2, max]
   return <figure className="relative">
-    <figcaption className="mb-1 text-sm font-medium text-[#191919]">{label}</figcaption>
+    <figcaption className="mb-1 text-sm font-medium text-ink">{label}</figcaption>
     <svg style={{ direction: 'ltr' }} viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label={label} onMouseLeave={() => setHover(null)}>
-      {ticks.map((t) => <g key={t}><line x1={P.l} x2={W - P.r} y1={y(t)} y2={y(t)} stroke="#e5e7eb" /><text x={P.l - 4} y={y(t) + 3} fontSize={9} textAnchor="end" fill="#666">{usd(t).replace('.00', '')}</text></g>)}
+      {ticks.map((t) => <g key={t}><line x1={P.l} x2={W - P.r} y1={y(t)} y2={y(t)} stroke="var(--color-line)" /><text x={P.l - 4} y={y(t) + 3} fontSize={9} textAnchor="end" fill="var(--color-ink-2)">{usd(t).replace('.00', '')}</text></g>)}
       {rows.map((r, i) => { const x = P.l + i * step + 1; const h = H - P.b - y(Math.max(0, r.value)); return <g key={r.period} onMouseEnter={() => setHover(i)}>
         <rect x={x - 1} y={P.t} width={step} height={H - P.t - P.b} fill="transparent" />
-        {h > 0 && <path d={`M${x},${H - P.b} v${-(h - Math.min(4, h))} q0,-${Math.min(4, h)} ${Math.min(4, bw / 2)},-${Math.min(4, h)} h${bw - 2 * Math.min(4, bw / 2)} q${Math.min(4, bw / 2)},0 ${Math.min(4, bw / 2)},${Math.min(4, h)} v${h - Math.min(4, h)} z`} fill={hover === i ? '#1b64be' : '#257de0'} />}
+        {h > 0 && <path d={`M${x},${H - P.b} v${-(h - Math.min(4, h))} q0,-${Math.min(4, h)} ${Math.min(4, bw / 2)},-${Math.min(4, h)} h${bw - 2 * Math.min(4, bw / 2)} q${Math.min(4, bw / 2)},0 ${Math.min(4, bw / 2)},${Math.min(4, h)} v${h - Math.min(4, h)} z`} fill={hover === i ? '#0369a1' : '#0284c7'} />}
       </g> })}
-      {rows.length > 0 && <><text x={P.l} y={H - 6} fontSize={9} fill="#666">{fmtDate(rows[0].period)}</text><text x={W - P.r} y={H - 6} fontSize={9} fill="#666" textAnchor="end">{fmtDate(rows[rows.length - 1].period)}</text></>}
+      {rows.length > 0 && <><text x={P.l} y={H - 6} fontSize={9} fill="var(--color-ink-2)">{fmtDate(rows[0].period)}</text><text x={W - P.r} y={H - 6} fontSize={9} fill="var(--color-ink-2)" textAnchor="end">{fmtDate(rows[rows.length - 1].period)}</text></>}
     </svg>
-    {hover != null && <div className="pointer-events-none absolute right-2 top-6 rounded border bg-white px-2 py-1 text-xs shadow">{fmtDate(rows[hover].period)}: <b>{usd(rows[hover].value)}</b></div>}
+    {hover != null && <div className="pointer-events-none absolute right-2 top-6 rounded border bg-surface px-2 py-1 text-xs shadow">{fmtDate(rows[hover].period)}: <b>{usd(rows[hover].value)}</b></div>}
   </figure>
 }
 
@@ -65,10 +66,10 @@ export default function Finance() {
 
     {tab === 'report' && rep && <>
       <div className="grid gap-4 sm:grid-cols-4">
-        <Card><div className="text-sm text-slate-500">Billed</div><div className="text-2xl font-semibold">{usd(rep.totals.billed)}</div><div className="text-xs text-slate-500">{rep.totals.invoices} invoices</div></Card>
-        <Card><div className="text-sm text-slate-500">Collected (net of refunds)</div><div className="text-2xl font-semibold">{usd(rep.totals.net)}</div><div className="text-xs text-slate-500">refunds {usd(rep.totals.refunds)}</div></Card>
-        <Card><div className="text-sm text-slate-500">Accounts receivable</div><div className="text-2xl font-semibold">{usd(rep.accounts_receivable)}</div></Card>
-        <Card><div className="text-sm text-slate-500">Overdue invoices</div><div className="text-2xl font-semibold">{rep.overdue_count}</div></Card>
+        <Kpi compact label="Billed" icon={Receipt} value={usd(rep.totals.billed)} sub={`${rep.totals.invoices} invoices`} />
+        <Kpi compact label="Collected (net of refunds)" icon={TrendingUp} tone="ok" value={<span className="text-ok">{usd(rep.totals.net)}</span>} sub={`refunds ${usd(rep.totals.refunds)}`} />
+        <Kpi compact label="Accounts receivable" icon={Wallet} value={usd(rep.accounts_receivable)} />
+        <Kpi compact label="Overdue invoices" icon={Clock} tone="warn" highlight={rep.overdue_count > 0} value={rep.overdue_count} />
       </div>
       <Card><Bars label={`Net collected per ${period === 'weekly' ? 'week' : 'day'}`} rows={rep.rows.map((r: any) => ({ period: r.period, value: r.net }))} /></Card>
       <Card title="Detail">
@@ -81,10 +82,10 @@ export default function Finance() {
 
     {tab === 'tax' && tax && <>
       <div className="grid gap-4 sm:grid-cols-4">
-        <Card><div className="text-sm text-slate-500">Gross sales</div><div className="text-2xl font-semibold">{usd(tax.summary.gross_sales)}</div></Card>
-        <Card><div className="text-sm text-slate-500">Taxable sales</div><div className="text-2xl font-semibold">{usd(tax.summary.taxable_sales)}</div></Card>
-        <Card><div className="text-sm text-slate-500">Non-taxable (medical services)</div><div className="text-2xl font-semibold">{usd(tax.summary.non_taxable_sales)}</div></Card>
-        <Card><div className="text-sm text-slate-500">{taxLabel()} collected</div><div className="text-2xl font-semibold">{usd(tax.summary.tax_collected)}</div></Card>
+        <Kpi compact label="Gross sales" icon={ChartColumn} value={usd(tax.summary.gross_sales)} />
+        <Kpi compact label="Taxable sales" icon={Percent} value={usd(tax.summary.taxable_sales)} />
+        <Kpi compact label="Non-taxable (medical services)" icon={Stethoscope} value={usd(tax.summary.non_taxable_sales)} />
+        <Kpi compact label={`${taxLabel()} collected`} icon={Landmark} tone="ok" value={usd(tax.summary.tax_collected)} />
       </div>
       <Table rows={tax.rows} rowKey={(r: any) => r.tax_rate_percent} empty="No taxable sales in this range" columns={[
         { key: 'r', header: 'Rate', render: (r: any) => `${r.tax_rate_percent}%` }, { key: 'l', header: 'Lines', render: (r: any) => r.lines },
@@ -102,7 +103,7 @@ export default function Finance() {
         { key: 'c', header: 'Category', render: (b: any) => b.category }, { key: 'dp', header: 'Department', render: (b: any) => b.Department?.name ?? 'Facility-wide' },
         { key: 'p', header: 'Period', render: (b: any) => `${fmtDate(b.period_start)} – ${fmtDate(b.period_end)}` }, { key: 'a', header: 'Budget', render: (b: any) => usd(b.amount) },
         { key: 's', header: 'Spent', render: (b: any) => usd(b.spent) },
-        { key: 'u', header: 'Used', render: (b: any) => <div className="flex items-center gap-2"><div className="h-2 w-28 overflow-hidden rounded bg-slate-100"><div className={`h-full ${b.over_budget ? 'bg-[#dc3c3d]' : 'bg-[#257de0]'}`} style={{ width: `${Math.min(100, b.used_percent)}%` }} /></div>
+        { key: 'u', header: 'Used', render: (b: any) => <div className="flex items-center gap-2"><div className="h-2 w-28 overflow-hidden rounded bg-slate-100"><div className={`h-full ${b.over_budget ? 'bg-[#dc3c3d]' : 'bg-[#0284c7]'}`} style={{ width: `${Math.min(100, b.used_percent)}%` }} /></div>
           <span className="text-xs">{b.used_percent}%</span>{b.over_budget && <Badge tone="red">⚠ over budget</Badge>}</div> },
         { key: 'x', header: '', render: (b: any) => manage && <Button size="sm" variant="ghost" onClick={async () => { if (window.confirm('Delete this budget?')) { await api.delete(`/finance/budgets/${b.budget_id}`); load() } }}>Delete</Button> }]} /></>}
 

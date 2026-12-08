@@ -44,7 +44,7 @@ export default function PortalHome() {
       </dl>
       <p className="mt-3 text-xs text-slate-500">Something wrong? Please tell the front desk at your next visit.</p>
     </Card>}
-    {me && <details className="rounded-lg border bg-white p-4"><summary className="cursor-pointer font-medium">Privacy choices and who viewed my record</summary>
+    {me && <details className="rounded-lg border bg-surface p-4"><summary className="cursor-pointer font-medium">Privacy choices and who viewed my record</summary>
       <div className="mt-3 space-y-4"><ConsentPanel patientId={me.patient_id} canEdit self /><AccessHistory patientId={me.patient_id} /></div></details>}
     <Card title="My bills">
       <Table rows={bills} rowKey={(b: any) => b.invoice_id} empty="No bills" columns={[

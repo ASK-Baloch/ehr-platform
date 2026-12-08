@@ -93,7 +93,7 @@ export default function PatientChart() {
   return <div className="space-y-4">
     <Alert tone="green">{notice}</Alert>
     {critical.length > 0 && <div role="alert" className="rounded-md border-2 border-red-500 bg-red-50 px-4 py-3 text-red-900"><b>⚠ CRITICAL ALLERGIES:</b> {critical.map((a: any) => `${a.allergen}${a.reaction ? ` (${a.reaction})` : ''}`).join(' · ')}</div>}
-    <div className="flex flex-wrap items-start justify-between gap-4 rounded-lg border bg-white p-4 shadow-sm">
+    <div className="flex flex-wrap items-start justify-between gap-4 rounded-lg border bg-surface p-4 shadow-card">
       <div className="flex gap-4">
         <button onClick={() => can('patients.register') && setPhotoOpen(true)} className="h-20 w-20 shrink-0 overflow-hidden rounded-lg bg-slate-100 text-3xl text-slate-400" aria-label="Patient photo">
           {photoUrl ? <img src={photoUrl} alt="" className="h-full w-full object-cover" /> : '👤'}</button>

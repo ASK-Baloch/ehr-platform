@@ -1,14 +1,147 @@
 @import "tailwindcss";
+@import "@fontsource-variable/inter";
 
+/*
+ * Two themes on CSS variables, switched by <html data-theme="light|dark"> (lib/theme.tsx, public/theme-init.js).
+ *   Light: "Cerulean Air — Light Grey Edition"  — no pure #FFFFFF surfaces; white is only text/icons on filled buttons.
+ *   Dark:  "Clinical Night Shift"              — low-glare navy-black canvas.
+ * Tailwind v4 utilities read these variables, so every page follows the active theme.
+ */
 @theme {
-  --color-brand-50: #eef6ff;
-  --color-brand-100: #d9eaff;
-  --color-brand-500: #2563eb;
-  --color-brand-600: #1d4ed8;
-  --color-brand-700: #1e40af;
-  --color-brand-900: #172554;
+  --font-sans: "Inter Variable", "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  /* Brand = cerulean (sky). Every existing brand-* class picks these up. */
+  --color-brand-50: #f0f9ff;
+  --color-brand-100: #e0f2fe;
+  --color-brand-200: #bae6fd;
+  --color-brand-300: #7dd3fc;
+  --color-brand-500: #0ea5e9;
+  --color-brand-600: #0284c7;
+  --color-brand-700: #0369a1;
+  --color-brand-800: #075985;
+  --color-brand-900: #0c4a6e;
+  --color-on-brand: #ffffff;          /* text on bg-brand-600 */
+  --color-nav-active: #0284c7;        /* sidebar pill, white text in both themes */
+  --color-logo-lines: #1e3a8a;        /* brand mark record lines (hospital navy) */
+
+  /* Layout surfaces */
+  --color-canvas: #e2e8f0;      /* main page background */
+  --color-surface: #f8fafc;     /* cards, modals, forms, table containers */
+  --color-field: #fcfdfe;       /* form controls sitting on a surface */
+  --color-chrome: #f1f5f9;      /* top bar, modal header */
+  --color-thead: #f1f5f9;       /* table header row */
+  --color-line: #cbd5e1;        /* default border */
+
+  /* Sidebar */
+  --color-sidebar: #f0f9ff;
+  --color-sidebar-line: #bae6fd;
+  --color-sidebar-ink: #334155;
+  --color-sidebar-hover: #e0f2fe;
+  --color-sidebar-hover-ink: #0369a1;
+
+  /* Text */
+  --color-ink: #0f172a;
+  --color-ink-2: #475569;
+  --color-ink-muted: #64748b;
+
+  /* Semantic medical status */
+  --color-ok: #059669;    --color-ok-bg: #ecfdf5;    --color-ok-line: #a7f3d0;
+  --color-warn: #d97706;  --color-warn-bg: #fffbeb;  --color-warn-line: #fde68a;  --color-warn-edge: #fcd34d;
+  --color-crit: #dc2626;  --color-crit-bg: #fef2f2;  --color-crit-line: #fecaca;  --color-crit-edge: #fda4af;
+  --color-crit-solid: #dc2626; --color-crit-solid-hover: #b91c1c;   /* filled danger buttons, white text */
+
+  --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.05);
+  --shadow-pill: 0 4px 12px rgba(2, 132, 199, 0.25);
 }
 
+/* ---------- Clinical Night Shift (dark) ---------- */
+[data-theme="dark"] {
+  --color-brand-50: #172554;                    /* row hover, unread rows, soft blue chips */
+  --color-brand-100: rgba(56, 189, 248, 0.15);
+  --color-brand-200: rgba(56, 189, 248, 0.32);
+  --color-brand-300: #0369a1;
+  --color-brand-500: #38bdf8;
+  --color-brand-600: #38bdf8;                   /* primary accent */
+  --color-brand-700: #0ea5e9;                   /* accent hover */
+  --color-brand-800: #7dd3fc;
+  --color-brand-900: #bae6fd;
+  --color-on-brand: #090d16;
+  --color-logo-lines: #7dd3fc;
+
+  --color-canvas: #090d16;
+  --color-surface: #111827;
+  --color-field: #0f172a;
+  --color-chrome: #0f172a;
+  --color-thead: #1e293b;
+  --color-line: #1f2937;
+
+  --color-sidebar: #0b1120;
+  --color-sidebar-line: #1e293b;
+  --color-sidebar-ink: #94a3b8;
+  --color-sidebar-hover: #1e293b;
+  --color-sidebar-hover-ink: #38bdf8;
+
+  --color-ink: #f8fafc;
+  --color-ink-2: #cbd5e1;
+  --color-ink-muted: #94a3b8;
+
+  --color-ok: #34d399;    --color-ok-bg: rgba(16, 185, 129, 0.15);   --color-ok-line: rgba(16, 185, 129, 0.32);
+  --color-warn: #fbbf24;  --color-warn-bg: rgba(245, 158, 11, 0.15); --color-warn-line: rgba(245, 158, 11, 0.32); --color-warn-edge: rgba(251, 191, 36, 0.6);
+  --color-crit: #f87171;  --color-crit-bg: rgba(239, 68, 68, 0.15);  --color-crit-line: rgba(239, 68, 68, 0.32);  --color-crit-edge: rgba(248, 113, 113, 0.6);
+
+  --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.45);
+  --shadow-pill: 0 4px 12px rgba(14, 165, 233, 0.25);
+
+  /* Neutral scale flipped so the many text-slate-* / bg-slate-* classes in pages stay readable. */
+  --color-slate-50: #131c2e;
+  --color-slate-100: #1e293b;
+  --color-slate-200: #1f2937;
+  --color-slate-300: #334155;
+  --color-slate-400: #64748b;
+  --color-slate-500: #94a3b8;
+  --color-slate-600: #cbd5e1;
+  --color-slate-700: #e2e8f0;
+  --color-slate-800: #f1f5f9;
+  --color-slate-900: #f8fafc;
+  --color-slate-950: #ffffff;
+
+  /* Status hues used directly by pages: pale tints become translucent, dark text shades become light.
+     500/600 keep their mid tones (solid fills with white text). */
+  --color-red-50: rgba(239, 68, 68, 0.12);   --color-red-100: rgba(239, 68, 68, 0.18);   --color-red-200: rgba(239, 68, 68, 0.32);   --color-red-300: rgba(248, 113, 113, 0.55);
+  --color-red-700: #f87171;   --color-red-800: #fca5a5;   --color-red-900: #fecaca;
+  --color-amber-50: rgba(245, 158, 11, 0.12); --color-amber-100: rgba(245, 158, 11, 0.18); --color-amber-200: rgba(245, 158, 11, 0.32); --color-amber-300: rgba(251, 191, 36, 0.55);
+  --color-amber-700: #fbbf24; --color-amber-800: #fcd34d; --color-amber-900: #fde68a;
+  --color-green-50: rgba(16, 185, 129, 0.12); --color-green-100: rgba(16, 185, 129, 0.18); --color-green-200: rgba(16, 185, 129, 0.32);
+  --color-green-700: #34d399; --color-green-800: #6ee7b7; --color-green-900: #a7f3d0;
+  --color-emerald-50: rgba(16, 185, 129, 0.12); --color-emerald-100: rgba(16, 185, 129, 0.18); --color-emerald-200: rgba(16, 185, 129, 0.32);
+  --color-emerald-700: #34d399; --color-emerald-800: #6ee7b7; --color-emerald-900: #a7f3d0;
+  --color-blue-50: rgba(56, 189, 248, 0.12);  --color-blue-100: rgba(56, 189, 248, 0.18);  --color-blue-200: rgba(56, 189, 248, 0.32);
+  --color-blue-600: #38bdf8;  --color-blue-700: #38bdf8;  --color-blue-800: #7dd3fc;  --color-blue-900: #bae6fd;
+}
+
+html { background-color: var(--color-canvas); color-scheme: light; }
+html[data-theme="dark"] { color-scheme: dark; }
 html, body, #root { height: 100%; }
-body { @apply bg-slate-50 text-slate-900 antialiased; }
+body { @apply bg-canvas font-sans text-ink antialiased; }
 :focus-visible { outline: 2px solid var(--color-brand-500); outline-offset: 2px; }
+
+/* Figures line up in tables, KPIs and money columns. */
+table, .tabular-nums, .kpi-value { font-variant-numeric: tabular-nums; }
+
+/* Tailwind v4 defaults bare `border` to currentColor; keep every unspecified border on the theme line colour. */
+@layer base {
+  *, ::before, ::after, ::backdrop, ::file-selector-button { border-color: var(--color-line); }
+}
+
+/* Quiet, thin scrollbars that sit on the grey / ice-blue (or night) surfaces. */
+* { scrollbar-width: thin; scrollbar-color: var(--color-line) transparent; }
+[data-theme="dark"] * { scrollbar-color: #334155 transparent; }
+.sidebar-scroll { scrollbar-color: var(--color-sidebar-line) transparent; }
+
+/* Theme switch: a short colour cross-fade, applied only while switching (lib/theme.tsx adds the class for ~250 ms). */
+html.theme-transition, html.theme-transition *, html.theme-transition *::before, html.theme-transition *::after {
+  transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease, fill 180ms ease, stroke 180ms ease, box-shadow 180ms ease !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  html.theme-transition, html.theme-transition * { transition: none !important; }
+}

@@ -94,7 +94,7 @@ export async function seedDemoData(password: string) {
   const roleId = new Map(roles.map((r) => [r.code, r.role_id]));
   const hash = await hashPassword(password);
   const users = [
-    ['superadmin', 'Sam Super', 'super_admin', 'Administration', null, null],
+    ['superadmin', 'Talha', 'super_admin', 'Administration', null, null],
     ['admin', 'Alex Admin', 'hospital_admin', 'Administration', null, null],
     ['dr.smith', 'Dr. Jordan Smith', 'doctor', 'Internal Medicine', '1234567893', 'Internal Medicine'],
     ['dr.lee', 'Dr. Casey Lee', 'doctor', 'Pediatrics', '1245319599', 'Pediatrics'],

@@ -28,7 +28,7 @@ export default function PortalRegister() {
       : <form onSubmit={submit} className="space-y-3">
         <div className="flex rounded-md border p-0.5 text-sm" role="radiogroup">
           {(['new', 'existing'] as const).map((m) => <button key={m} type="button" role="radio" aria-checked={mode === m} onClick={() => setMode(m)}
-            className={`flex-1 rounded px-2 py-1 ${mode === m ? 'bg-brand-600 text-white' : ''}`}>{m === 'new' ? "I'm a new patient" : 'I have an MRN'}</button>)}
+            className={`flex-1 rounded px-2 py-1 ${mode === m ? 'bg-brand-600 text-on-brand' : ''}`}>{m === 'new' ? "I'm a new patient" : 'I have an MRN'}</button>)}
         </div>
         <Alert>{error}</Alert>
         {mode === 'new' ? <>

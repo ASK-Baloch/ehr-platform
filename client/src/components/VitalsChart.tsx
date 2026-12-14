@@ -1,11 +1,12 @@
 import { useState } from 'react'
+import { facilityTimeZone } from '../lib/facilityTime'
 
 /** F-058: vitals trends (small multiples, one measure per chart) and pediatric growth by age. */
 export interface Series { name: string; color: string; points: { x: number; y: number; label: string }[] }
 
 const W = 320, H = 150, PAD = { l: 36, r: 56, t: 10, b: 22 }
-const INK = '#191919', INK2 = '#666666', GRID = '#e5e7eb'
-export const SERIES_COLORS = ['#257de0', '#f47230'] // validated pair (light surface)
+const INK = 'var(--color-ink)', INK2 = 'var(--color-ink-2)', GRID = 'var(--color-line)'
+export const SERIES_COLORS = ['#0284c7', '#f47230'] // validated pair (light surface)
 
 function niceTicks(min: number, max: number, n = 4) {
   if (min === max) { const pad = Math.max(1, Math.abs(min) * 0.05); min -= pad; max += pad }
@@ -25,14 +26,14 @@ export function LineChart({ title, unit, series, band, xFormat }: { title: strin
   const sx = (x: number) => (x1 === x0 ? (PAD.l + W - PAD.r) / 2 : PAD.l + ((x - x0) / (x1 - x0)) * (W - PAD.l - PAD.r))
   const sy = (y: number) => PAD.t + (1 - (y - y0) / (y1 - y0 || 1)) * (H - PAD.t - PAD.b)
   const hp = hover ? series[hover.s].points[hover.i] : null
-  return <figure className="relative rounded-md border bg-white p-2">
+  return <figure className="relative rounded-md border bg-surface p-2">
     <figcaption className="mb-1 flex items-center justify-between text-sm font-medium" style={{ color: INK }}>
       <span>{title} <span className="font-normal" style={{ color: INK2 }}>({unit})</span></span>
       {series.length > 1 && <span className="flex gap-3 text-xs font-normal" style={{ color: INK2 }}>
         {series.map((s) => <span key={s.name} className="flex items-center gap-1"><span className="inline-block h-0.5 w-3" style={{ background: s.color }} />{s.name}</span>)}</span>}
     </figcaption>
     <svg style={{ direction: 'ltr' }} viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label={`${title} trend`} onMouseLeave={() => setHover(null)}>
-      {band && <rect x={PAD.l} width={W - PAD.l - PAD.r} y={sy(band[1])} height={Math.max(0, sy(band[0]) - sy(band[1]))} fill="#f1f5f9" />}
+      {band && <rect x={PAD.l} width={W - PAD.l - PAD.r} y={sy(band[1])} height={Math.max(0, sy(band[0]) - sy(band[1]))} fill="var(--color-chrome)" />}
       {ticks.map((t) => <g key={t}><line x1={PAD.l} x2={W - PAD.r} y1={sy(t)} y2={sy(t)} stroke={GRID} strokeWidth={1} />
         <text x={PAD.l - 4} y={sy(t) + 3} textAnchor="end" fontSize={9} fill={INK2}>{t}</text></g>)}
       <text x={PAD.l} y={H - 6} fontSize={9} fill={INK2}>{xFormat(x0)}</text>
@@ -42,7 +43,7 @@ export function LineChart({ title, unit, series, band, xFormat }: { title: strin
         return <g key={s.name}>
           {s.points.length > 1 && <polyline fill="none" stroke={s.color} strokeWidth={2} strokeLinejoin="round" points={s.points.map((p) => `${sx(p.x)},${sy(p.y)}`).join(' ')} />}
           {s.points.map((p, i) => <g key={i}>
-            <circle cx={sx(p.x)} cy={sy(p.y)} r={4} fill={s.color} stroke="#fff" strokeWidth={2} />
+            <circle cx={sx(p.x)} cy={sy(p.y)} r={4} fill={s.color} stroke="var(--color-surface)" strokeWidth={2} />
             <circle cx={sx(p.x)} cy={sy(p.y)} r={12} fill="transparent" onMouseEnter={() => setHover({ s: si, i })} />
           </g>)}
           {last && <text x={sx(last.x) + 8} y={sy(last.y) + 3} fontSize={10} fill={INK}>{series.length > 1 ? `${s.name} ${last.y}` : last.y}</text>}
@@ -50,14 +51,14 @@ export function LineChart({ title, unit, series, band, xFormat }: { title: strin
       })}
       {hp && <line x1={sx(hp.x)} x2={sx(hp.x)} y1={PAD.t} y2={H - PAD.b} stroke={INK2} strokeWidth={1} strokeDasharray="2 2" pointerEvents="none" />}
     </svg>
-    {hp && <div className="pointer-events-none absolute right-2 top-8 rounded border bg-white px-2 py-1 text-xs shadow" style={{ color: INK }}>
+    {hp && <div className="pointer-events-none absolute right-2 top-8 rounded border bg-surface px-2 py-1 text-xs shadow" style={{ color: INK }}>
       <div style={{ color: INK2 }}>{hp.label}</div>
       {series.map((s) => { const p = s.points.find((q) => q.x === hp.x); return p ? <div key={s.name}><span className="me-1 inline-block h-2 w-2 rounded-full" style={{ background: s.color }} />{s.name}: <b>{p.y}</b> {unit}</div> : null })}
     </div>}
   </figure>
 }
 
-const dateLabel = (t: number) => new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: '2-digit' })
+const dateLabel = (t: number) => new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: '2-digit', timeZone: facilityTimeZone() })
 const ageLabel = (m: number) => (m < 24 ? `${Math.round(m)} mo` : `${Math.round((m / 12) * 10) / 10} y`)
 
 /** Trends for adults; growth by age for patients under 18. */
@@ -65,9 +66,9 @@ export default function VitalsTrends({ rows, pediatric }: { rows: any[]; pediatr
   if (!rows.length) return <p className="text-sm text-slate-500">No vital signs recorded yet.</p>
   const pts = (key: string, conv: (v: number) => number = (v) => v, byAge = false) => rows.filter((r) => r[key] != null).map((r) => ({
     x: byAge ? Number(r.age_months) : new Date(r.created_at).getTime(), y: Math.round(conv(Number(r[key])) * 10) / 10,
-    label: byAge ? `Age ${ageLabel(Number(r.age_months))} · ${new Date(r.created_at).toLocaleDateString('en-US')}` : new Date(r.created_at).toLocaleString('en-US') }))
+    label: byAge ? `Age ${ageLabel(Number(r.age_months))} · ${new Date(r.created_at).toLocaleDateString('en-US', { timeZone: facilityTimeZone() })}` : new Date(r.created_at).toLocaleString('en-US', { timeZone: facilityTimeZone() }) }))
   const bp = rows.filter((r) => r.blood_pressure).map((r) => ({ r, s: r.blood_pressure.split('/').map(Number) }))
-  const bpPts = (i: number) => bp.map(({ r, s }) => ({ x: new Date(r.created_at).getTime(), y: s[i], label: new Date(r.created_at).toLocaleString('en-US') }))
+  const bpPts = (i: number) => bp.map(({ r, s }) => ({ x: new Date(r.created_at).getTime(), y: s[i], label: new Date(r.created_at).toLocaleString('en-US', { timeZone: facilityTimeZone() }) }))
   const blue = SERIES_COLORS[0]
   const charts = pediatric ? [
     <LineChart key="w" title="Weight for age" unit="kg" xFormat={ageLabel} series={[{ name: 'Weight', color: blue, points: pts('weight_kg', undefined, true) }]} />,

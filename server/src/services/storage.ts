@@ -13,7 +13,7 @@ import { encrypt, decrypt } from '../utils/crypto';
  * Either way, files are encrypted by the app before they leave it (F-076) and are only served through authenticated,
  * audited routes. The bucket never holds readable patient data, and objects are written with server-side encryption too.
  */
-const ROOT = process.env.UPLOAD_DIR ?? path.resolve(process.cwd(), 'uploads');
+const ROOT = process.env.UPLOAD_DIR || path.resolve(process.cwd(), 'uploads');
 const ALLOWED: Record<string, string> = {
   'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'application/pdf': 'pdf', 'application/dicom': 'dcm',
 };

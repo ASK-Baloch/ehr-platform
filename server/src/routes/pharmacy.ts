@@ -161,7 +161,8 @@ pharmacyRouter.get('/prescriptions', requirePermission('pharmacy.dispense'), asy
 
 /** Prescribed items with stock, FEFO batches and safety warnings (UC-16 steps 1–2). */
 async function dispenseView(id: string) {
-  const rx: any = await Prescription.findByPk(id, { include: RX_INCLUDE() });
+  // items in the order they were prescribed, so the pharmacist's list and API clients see a stable order
+  const rx: any = await Prescription.findByPk(id, { include: RX_INCLUDE(), order: [[{ model: PrescriptionItem, as: 'items' }, 'prescription_item_id', 'ASC']] });
   if (!rx) throw new HttpError(404, 'Prescription not found');
   const warn = await getSetting<number>('pharmacy.expiry_warning_days');
   const pid = rx.Visit.MedicalRecord.patient_id;

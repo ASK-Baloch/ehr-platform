@@ -2,8 +2,9 @@ import { useEffect, useState } from 'react'
 import { api, errorMessage } from '../lib/api'
 import { Alert, Button, Input, Modal, Select, Textarea } from './ui'
 import PatientPicker, { type PatientLite } from './PatientPicker'
+import { facilityDate, facilityToday } from '../lib/facilityTime'
 
-const today = () => new Date().toLocaleDateString('en-CA')
+const today = () => facilityToday()
 
 /** Book (F-042) or reschedule (F-046) using the doctor availability calendar (F-041); supports recurring bookings (F-049). */
 export default function BookingModal({ open, onClose, onDone, patient, selfService, reschedule }: {
@@ -16,7 +17,7 @@ export default function BookingModal({ open, onClose, onDone, patient, selfServi
   const [reason, setReason] = useState(''); const [recur, setRecur] = useState(''); const [count, setCount] = useState('4')
   const [error, setError] = useState<string | null>(null); const [busy, setBusy] = useState(false)
   useEffect(() => { if (open) { api.get('/reference/doctors').then((r) => setDoctors(r.data)); setPt(patient ?? null); setSlot(null); setError(null)
-    if (reschedule) { setDoctorId(String(reschedule.doctor_user_id)); setDate(new Date(reschedule.appointment_at).toLocaleDateString('en-CA')) } } }, [open, patient, reschedule])
+    if (reschedule) { setDoctorId(String(reschedule.doctor_user_id)); setDate(facilityDate(reschedule.appointment_at)) } } }, [open, patient, reschedule])
   useEffect(() => { if (doctorId && date) api.get('/scheduling/slots', { params: { doctorId, date } }).then((r) => { setSlots(r.data); setSlot(null) }) }, [doctorId, date])
 
   async function submit() {
@@ -46,7 +47,7 @@ export default function BookingModal({ open, onClose, onDone, patient, selfServi
         <span className="mb-1 block text-sm font-medium text-slate-700">Available times</span>
         {slots.length === 0 ? <p className="text-sm text-slate-500">The doctor has no hours on this date.</p>
           : <div className="flex flex-wrap gap-2">{slots.map((s) => <button key={s.start} type="button" disabled={!s.available} onClick={() => setSlot(s.start)} aria-pressed={slot === s.start}
-            className={`rounded-md border px-3 py-1.5 text-sm ${slot === s.start ? 'border-brand-600 bg-brand-600 text-white' : s.available ? 'border-slate-300 hover:border-brand-500' : 'cursor-not-allowed border-slate-200 bg-slate-100 text-slate-400 line-through'}`}>{s.time}</button>)}</div>}
+            className={`rounded-md border px-3 py-1.5 text-sm ${slot === s.start ? 'border-brand-600 bg-brand-600 text-on-brand' : s.available ? 'border-slate-300 hover:border-brand-500' : 'cursor-not-allowed border-line bg-slate-100 text-slate-400 line-through'}`}>{s.time}</button>)}</div>}
       </div>}
       {!reschedule && <>
         <Textarea label="Reason for visit" rows={2} value={reason} onChange={(e) => setReason(e.target.value)} />

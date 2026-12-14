@@ -72,7 +72,7 @@ export default function Encounter() {
   const canNursing = can('nursing.write'); const canDoctor = can('notes.write')
   return <div className="space-y-4">
     {critical.length > 0 && <div role="alert" className="rounded-md border-2 border-red-500 bg-red-50 px-4 py-3 text-red-900"><b>⚠ CRITICAL ALLERGIES:</b> {critical.map((a: any) => `${a.allergen}${a.reaction ? ` (${a.reaction})` : ''}`).join(' · ')}</div>}
-    <div className="flex flex-wrap items-start justify-between gap-3 rounded-lg border bg-white p-4 shadow-sm">
+    <div className="flex flex-wrap items-start justify-between gap-3 rounded-lg border bg-surface p-4 shadow-card">
       <div>
         <h1 className="text-xl font-semibold"><Link to={`/patients/${p.patient_id}`} className="hover:underline">{p.full_name}</Link></h1>
         <div className="text-sm text-slate-600">MRN <span className="font-mono">{p.mrn}</span> · {fmtDate(p.date_of_birth)} ({age} y) · {p.gender}

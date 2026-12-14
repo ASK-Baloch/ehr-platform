@@ -2,8 +2,9 @@ import { useCallback, useEffect, useState } from 'react'
 import { api, errorMessage } from '../../lib/api'
 import { useAppSelector } from '../../store'
 import { Alert, Button, Card, Input, PageHeader, Select, Table, fmtDate } from '../../components/ui'
+import { facilityToday } from '../../lib/facilityTime'
 
-const today = () => new Date().toLocaleDateString('en-CA')
+const today = () => facilityToday()
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
 /** F-041: doctors (or admins for a doctor) publish availability blocks, optionally repeating on chosen weekdays. */

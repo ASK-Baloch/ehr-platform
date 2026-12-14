@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { api, errorMessage } from '../lib/api'
 import { Alert, Button, Input, Modal, Select, Textarea } from './ui'
+import { fmtTime } from '../lib/facilityTime'
 
 /** 1.5.6 Emergency alerts: a banner that stays until acknowledged, and the form staff use to send one. */
 export function EmergencyBanner({ alerts, onDismiss }: { alerts: { notification_id: number; message: string; at: string }[]; onDismiss: (id: number) => void }) {
@@ -9,10 +10,10 @@ export function EmergencyBanner({ alerts, onDismiss }: { alerts: { notification_
     try { const ctx = new AudioContext(); const o = ctx.createOscillator(); o.frequency.value = 880; o.connect(ctx.destination); o.start(); setTimeout(() => { o.stop(); ctx.close() }, 400) } catch { /* audio may be blocked */ }
   }, [alerts.length])
   if (!alerts.length) return null
-  return <div role="alert" aria-live="assertive" className="border-b-2 border-red-800 bg-red-700 text-white">
+  return <div role="alert" aria-live="assertive" className="border-b-2 border-[#991b1b] bg-[#b91c1c] text-white">
     {alerts.map((a) => <div key={a.notification_id} className="flex items-center justify-between gap-3 px-4 py-2">
-      <span className="font-semibold"><span aria-hidden>⚠ </span>{a.message} <span className="font-normal opacity-90">· {new Date(a.at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}</span></span>
-      <button className="rounded border border-white/70 px-2 py-0.5 text-sm hover:bg-red-800" onClick={() => { onDismiss(a.notification_id); api.post(`/notifications/${a.notification_id}/read`).catch(() => {}) }}>Acknowledge</button>
+      <span className="font-semibold"><span aria-hidden>⚠ </span>{a.message} <span className="font-normal opacity-90">· {fmtTime(a.at)}</span></span>
+      <button className="rounded border border-white/70 px-2 py-0.5 text-sm hover:bg-[#991b1b]" onClick={() => { onDismiss(a.notification_id); api.post(`/notifications/${a.notification_id}/read`).catch(() => {}) }}>Acknowledge</button>
     </div>)}
   </div>
 }

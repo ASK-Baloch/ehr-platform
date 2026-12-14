@@ -176,7 +176,7 @@ async function broadcastQueue(doctorId: number | string) {
 }
 
 schedulingRouter.post('/appointments/walk-in', requirePermission('appointments.manage'), asyncHandler(async (req, res) => {
-  const body = parse(z.object({ patient_id: z.coerce.number().int(), doctor_user_id: z.coerce.number().int(), reason: z.string().max(1000).optional().nullable() }), req.body);
+  const body = parse(z.object({ patient_id: z.coerce.number().int(), doctor_user_id: z.coerce.number().int(), reason: z.string().max(1000).optional().nullable(), triage_priority: z.enum(['routine', 'urgent', 'emergency']).optional() }), req.body);
   if (!(await Patient.findByPk(body.patient_id))) throw new HttpError(400, 'Invalid patient');
   await assertDoctor(body.doctor_user_id);
   const today = todayLocal(await tz());
@@ -212,6 +212,9 @@ export async function queueFor(doctorId: number | string, date: string) {
     order: [['status', 'DESC'], ['is_walk_in', 'ASC'], ['appointment_at', 'ASC'], ['queue_number', 'ASC']],
   });
   // Scheduled patients are seen at their booked time; walk-ins in arrival order. in_progress sorts first ('in_progress' > 'checked_in').
+  // Triage overrides arrival order: emergency, then urgent, then routine (stable sort keeps the order above within each level).
+  const triageRank: Record<string, number> = { emergency: 0, urgent: 1, routine: 2 };
+  rows.sort((a, b) => (a.status === 'in_progress' ? -1 : 0) - (b.status === 'in_progress' ? -1 : 0) || (triageRank[a.triage_priority] ?? 2) - (triageRank[b.triage_priority] ?? 2));
   const current = rows.find((r) => r.status === 'in_progress');
   const elapsed = current ? (Date.now() - new Date(current.updated_at).getTime()) / 60_000 : 0;
   const remainingCurrent = current ? Math.max(0, avg - elapsed) : 0;
@@ -233,7 +236,7 @@ schedulingRouter.get('/queue', asyncHandler(async (req, res) => {
   for (const d of doctors) out.push({ doctor: d, queue: await queueFor(d.user_id, date) });
   // Queue display shows first names + MRN suffix only (minimum necessary on a public screen).
   if (req.query.display === '1') {
-    for (const o of out) o.queue = o.queue.map((q: any) => ({ queue_number: q.queue_number, status: q.status, position: q.position, estimated_wait_minutes: q.estimated_wait_minutes,
+    for (const o of out) o.queue = o.queue.map((q: any) => ({ queue_number: q.queue_number, status: q.status, triage_priority: q.triage_priority, position: q.position, estimated_wait_minutes: q.estimated_wait_minutes,
       label: `${String(q.Patient.full_name).split(' ')[0]} ${String(q.Patient.full_name).split(' ').slice(-1)[0][0]}. (…${String(q.Patient.mrn).slice(-3)})` })) as any;
   }
   res.json(out);

@@ -42,6 +42,7 @@ export async function profile(userId: number | string) {
     dashboard: DASHBOARD_BY_ROLE[u.Role.code] ?? '/',
     mfa_setup_required: !!requireMfa && u.Role.code !== 'patient' && !u.mfa_enabled,
     idle_timeout_minutes: config.idleTimeoutMinutes,
+    facility_timezone: await getSetting<string>('facility.timezone'), // the client shows "today" and clock times in facility time
   };
 }
 

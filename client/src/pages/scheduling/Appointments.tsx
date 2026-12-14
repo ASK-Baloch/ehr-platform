@@ -6,9 +6,10 @@ import { Alert, Badge, Button, Card, Input, Modal, PageHeader, Select, Table } f
 import BookingModal from '../../components/BookingModal'
 import PatientPicker, { type PatientLite } from '../../components/PatientPicker'
 import WeekCalendar, { addDays, weekStart } from '../../components/WeekCalendar'
+import { facilityToday, fmtTime } from '../../lib/facilityTime'
 
-const today = () => new Date().toLocaleDateString('en-CA')
-const time = (iso: string) => new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
+const today = () => facilityToday()
+const time = (iso: string) => fmtTime(iso)
 const TONE: Record<string, 'blue' | 'green' | 'red' | 'amber' | 'slate'> = { scheduled: 'blue', checked_in: 'amber', in_progress: 'amber', completed: 'green', cancelled: 'slate', no_show: 'red' }
 
 export default function Appointments() {
@@ -16,7 +17,7 @@ export default function Appointments() {
   const [date, setDate] = useState(today()); const [view, setView] = useState<'day' | 'week'>(() => (localStorage.getItem('apptView') === 'week' ? 'week' : 'day')); const [doctorId, setDoctorId] = useState(user.role === 'doctor' ? String(user.user_id) : '')
   const [doctors, setDoctors] = useState<any[]>([]); const [rows, setRows] = useState<any[]>([])
   const [booking, setBooking] = useState(false); const [preset, setPreset] = useState<PatientLite | null>(null); const [resched, setResched] = useState<any | null>(null)
-  const [walkIn, setWalkIn] = useState(false); const [wiPatient, setWiPatient] = useState<PatientLite | null>(null); const [wiDoctor, setWiDoctor] = useState('')
+  const [walkIn, setWalkIn] = useState(false); const [wiPatient, setWiPatient] = useState<PatientLite | null>(null); const [wiDoctor, setWiDoctor] = useState(''); const [wiTriage, setWiTriage] = useState('routine')
   const [report, setReport] = useState<any | null>(null)
   const [error, setError] = useState<string | null>(null); const [notice, setNotice] = useState<string | null>(null)
 
@@ -39,7 +40,7 @@ export default function Appointments() {
   }
   async function saveWalkIn() {
     setError(null)
-    try { const r = await api.post('/scheduling/appointments/walk-in', { patient_id: wiPatient!.patient_id, doctor_user_id: Number(wiDoctor) }); setWalkIn(false); setWiPatient(null); setNotice(`Walk-in added to the queue as #${r.data.queue_number}.`); load() }
+    try { const r = await api.post('/scheduling/appointments/walk-in', { patient_id: wiPatient!.patient_id, doctor_user_id: Number(wiDoctor), triage_priority: wiTriage }); setWalkIn(false); setWiPatient(null); setWiTriage('routine'); setNotice(`Walk-in added to the queue as #${r.data.queue_number}.`); load() }
     catch (e) { setError(errorMessage(e)) }
   }
   const openReport = async () => setReport((await api.get('/scheduling/reports/daily', { params: { date } })).data)
@@ -60,7 +61,7 @@ export default function Appointments() {
         <div className="w-64"><Select label="Doctor" value={doctorId} onChange={(e) => setDoctorId(e.target.value)}><option value="">All doctors</option>{doctors.map((d) => <option key={d.user_id} value={d.user_id}>{d.full_name}</option>)}</Select></div>
         <div className="ms-auto flex rounded-md border" role="group" aria-label="View">
           {(['day', 'week'] as const).map((v) => <button key={v} aria-pressed={view === v} onClick={() => switchView(v)}
-            className={`px-3 py-1.5 text-sm first:rounded-s-md last:rounded-e-md ${view === v ? 'bg-brand-600 text-white' : 'hover:bg-slate-50'}`}>{v === 'day' ? 'Day list' : 'Week calendar'}</button>)}
+            className={`px-3 py-1.5 text-sm first:rounded-s-md last:rounded-e-md ${view === v ? 'bg-brand-600 text-on-brand' : 'hover:bg-slate-50'}`}>{v === 'day' ? 'Day list' : 'Week calendar'}</button>)}
         </div>
       </div>
       {view === 'week' ? <WeekCalendar start={weekStart(date)} rows={rows} onPickDay={(d) => { setDate(d); switchView('day') }} /> : <Table rows={rows} rowKey={(a) => a.appointment_id} empty="No appointments on this day" columns={[
@@ -87,6 +88,7 @@ export default function Appointments() {
         <PatientPicker value={wiPatient} onChange={setWiPatient} />
         <p className="text-xs text-slate-500">New patient? <Link to="/patients/new" className="text-brand-600">Register them first</Link>.</p>
         <Select label="Doctor" value={wiDoctor} onChange={(e) => setWiDoctor(e.target.value)}><option value="">Select</option>{doctors.map((d) => <option key={d.user_id} value={d.user_id}>{d.full_name}</option>)}</Select>
+        <Select label="Triage priority" value={wiTriage} onChange={(e) => setWiTriage(e.target.value)}><option value="routine">Routine</option><option value="urgent">Urgent</option><option value="emergency">Emergency</option></Select>
         <Button disabled={!wiPatient || !wiDoctor} onClick={saveWalkIn}>Add to queue</Button></div>
     </Modal>
     <Modal open={!!report} title={`Daily appointment report — ${date}`} onClose={() => setReport(null)} wide>

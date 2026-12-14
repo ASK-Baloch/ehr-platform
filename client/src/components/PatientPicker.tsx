@@ -19,7 +19,7 @@ export default function PatientPicker({ value, onChange, label = 'Patient' }: { 
     <label className="block text-sm font-medium text-slate-700" htmlFor="pp">{label}</label>
     <input id="pp" role="combobox" aria-expanded={open} autoComplete="off" placeholder="Search by MRN, name or phone" value={q} onChange={(e) => setQ(e.target.value)}
       className="block w-full rounded-md border border-slate-300 px-3 py-2 text-sm" onFocus={() => rows.length && setOpen(true)} />
-    {open && rows.length > 0 && <ul role="listbox" className="absolute z-20 mt-1 max-h-64 w-full overflow-y-auto rounded-md border bg-white shadow-lg">
+    {open && rows.length > 0 && <ul role="listbox" className="absolute z-20 mt-1 max-h-64 w-full overflow-y-auto rounded-md border bg-surface shadow-lg">
       {rows.map((p) => <li key={p.patient_id}><button type="button" className="block w-full px-3 py-2 text-start text-sm hover:bg-slate-50" onClick={() => { onChange(p); setOpen(false); setQ('') }}>
         <b>{p.full_name}</b> <span className="text-slate-500">· MRN {p.mrn} · DOB {p.date_of_birth}{p.phone ? ' · ' + p.phone : ''}</span></button></li>)}
     </ul>}

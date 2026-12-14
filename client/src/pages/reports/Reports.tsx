@@ -5,9 +5,10 @@ import { useCan } from '../../store'
 import { Alert, Badge, Button, Card, Input, PageHeader, Select, Table } from '../../components/ui'
 import { ColumnBars, RankBars, Stat, TrendChart } from '../../components/Charts'
 import { usd } from '../billing/billing-lib'
+import { facilityDayOffset } from '../../lib/facilityTime'
 
 /** Reporting & analytics (spec 1.5.5, UC-19): clinical dashboard, disease trends, operations, custom reports, de-identified extract. */
-const d = (offset: number) => { const x = new Date(); x.setDate(x.getDate() + offset); return x.toLocaleDateString('en-CA') }
+const d = (offset: number) => facilityDayOffset(offset)
 const short = (iso: string) => new Date(iso + (iso.length === 7 ? '-01' : '') + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: iso.length === 7 ? undefined : 'numeric', year: '2-digit' })
 const monthLabel = (iso: string) => new Date(iso.slice(0, 7) + '-01T12:00:00').toLocaleDateString('en-US', { month: 'short', year: 'numeric' })
 type Tab = 'clinical' | 'trends' | 'operations' | 'custom' | 'extract'

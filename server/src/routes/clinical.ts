@@ -310,7 +310,7 @@ clinicalRouter.post('/visits/:id/prescriptions', requirePermission('prescription
   });
   await audit(req, { action: b.sign ? 'PRESCRIPTION_SIGNED' : 'PRESCRIPTION_DRAFTED', entityType: 'Prescription', entityId: rx.prescription_id, patientId: pid,
     details: { warnings: warnings.map((w) => w.message), override_reason: b.override_reason ?? null } });
-  res.status(201).json({ prescription: await Prescription.findByPk(rx.prescription_id, { include: [{ model: PrescriptionItem, as: 'items', include: [Medicine] }] }), warnings });
+  res.status(201).json({ prescription: await Prescription.findByPk(rx.prescription_id, { include: [{ model: PrescriptionItem, as: 'items', include: [Medicine] }], order: [[{ model: PrescriptionItem, as: 'items' }, 'prescription_item_id', 'ASC']] }), warnings });
 }));
 
 clinicalRouter.post('/prescriptions/:id/cancel', requirePermission('prescriptions.write'), asyncHandler(async (req, res) => {

@@ -14,7 +14,7 @@ import { utcToLocal } from '../utils/time';
 
 const pipe = promisify(pipeline);
 const MAGIC = Buffer.from('EHRBK1');
-export const backupDir = () => process.env.BACKUP_DIR ?? path.resolve(process.cwd(), 'backups');
+export const backupDir = () => process.env.BACKUP_DIR || path.resolve(process.cwd(), 'backups');
 
 function backupKey(): Buffer {
   // A separate key can be supplied so backups can be restored by operators who don't hold the field key.
@@ -66,6 +66,9 @@ export async function runBackup(kind: 'scheduled' | 'manual' = 'scheduled', requ
     let stderr = '';
     dump.stderr.on('data', (d) => { stderr += d; });
     const exited = new Promise<number>((resolve, reject) => { dump.on('error', reject); dump.on('close', (c) => resolve(c ?? 1)); });
+    // A spawn failure (e.g. pg_dump not installed) rejects while the pipeline below is still running; mark the rejection
+    // handled now so it can't crash the process as an unhandled rejection. `await exited` further down still throws it.
+    exited.catch(() => {});
     const hash = crypto.createHash('sha256');
     const tee = new Transform({ transform(chunk, _e, cb) { hash.update(chunk); cb(null, chunk); } });
     await pipe(dump.stdout, zlib.createGzip(), encryptStream(), tee, fs.createWriteStream(file, { mode: 0o600 }));

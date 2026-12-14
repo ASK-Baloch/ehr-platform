@@ -195,6 +195,7 @@ export const Appointment = def('Appointment', {
   duration_minutes: { type: T.INTEGER, allowNull: false, defaultValue: 15 }, // +
   status: str(20, false), // scheduled | checked_in | in_progress | completed | cancelled | no_show
   is_walk_in: { type: T.BOOLEAN, allowNull: false, defaultValue: false },
+  triage_priority: { ...str(20, false), defaultValue: 'routine' }, // + F-045 queue triage: routine | urgent | emergency
   queue_number: { type: T.INTEGER },
   reason: { type: T.TEXT }, // +
   recurrence_group_id: str(40), // + F-049

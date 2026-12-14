@@ -3,7 +3,8 @@ import { Link, useParams } from 'react-router-dom'
 import { api, errorMessage } from '../../lib/api'
 import { openBlob } from '../../lib/download'
 import { useCan } from '../../store'
-import { Alert, Badge, Button, Card, Input, Modal, PageHeader, Select, Table, fmtDate, fmtDateTime } from '../../components/ui'
+import { CircleCheck, Clock, FileText, Receipt } from 'lucide-react'
+import { Alert, Badge, Button, Card, Input, Kpi, Modal, PageHeader, Select, Table, fmtDate, fmtDateTime } from '../../components/ui'
 import { CLAIM_TONE, CardTokenField, InvoiceStatus, usd, taxLabel } from './billing-lib'
 
 /** UC-18: settle an invoice — payments (F-067), receipts (F-068), insurance claims (F-070), refunds (F-073), reminders (F-072). */
@@ -42,10 +43,10 @@ export default function InvoiceDetail() {
     </>} />
     <Alert tone="green">{notice}</Alert><Alert>{!modal ? error : null}</Alert>
     <div className="grid gap-4 sm:grid-cols-4">
-      <Card><div className="text-sm text-slate-500">Total</div><div className="text-2xl font-semibold">{usd(inv.total)}</div></Card>
-      <Card><div className="text-sm text-slate-500">Paid (net of refunds)</div><div className="text-2xl font-semibold">{usd(inv.net_paid)}</div></Card>
-      <Card><div className="text-sm text-slate-500">Balance</div><div className={`text-2xl font-semibold ${inv.balance > 0 ? 'text-amber-700' : ''}`}>{usd(inv.balance)}</div></Card>
-      <Card><div className="text-sm text-slate-500">Status</div><div className="mt-1"><InvoiceStatus inv={inv} /></div><div className="text-xs text-slate-500">Issued {fmtDate(inv.issued_at)} · due {fmtDate(inv.due_date)}</div></Card>
+      <Kpi compact label="Total" icon={Receipt} value={usd(inv.total)} />
+      <Kpi compact label="Paid (net of refunds)" icon={CircleCheck} tone="ok" value={<span className="text-ok">{usd(inv.net_paid)}</span>} />
+      <Kpi compact label="Balance" icon={Clock} tone="warn" highlight={inv.balance > 0} value={usd(inv.balance)} />
+      <Kpi compact label="Status" icon={FileText} value={<span className="block pt-1 text-base"><InvoiceStatus inv={inv} /></span>} sub={`Issued ${fmtDate(inv.issued_at)} · due ${fmtDate(inv.due_date)}`} />
     </div>
     <Card title="Items">
       <Table rows={inv.items} rowKey={(i: any) => i.invoice_item_id} columns={[

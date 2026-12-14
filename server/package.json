@@ -14,7 +14,8 @@
     "db:restore": "tsx src/scripts/restore.ts",
     "perf:seed": "tsx perf/seed-10k.ts",
     "perf:load": "tsx perf/load-test.ts",
-    "create-admin": "tsx src/scripts/create-admin.ts"
+    "create-admin": "tsx src/scripts/create-admin.ts",
+    "db:seed:us": "tsx src/scripts/seed-us-demo.ts"
   },
   "keywords": [],
   "author": "",

@@ -23,3 +23,9 @@ export const patients = roster.map(([full_name, date_of_birth, gender], i) => {
     email: full_name.toLowerCase().replace(' ', '.') + '@example.org',
     phone: '+161455501' + String(i).padStart(2, '0') };
 });
+
+export function contact(patient_id: number, i: number) {
+  const given = ['Jordan','Leslie','Casey','Taylor','Morgan','Cameron','Sam','Devon'];
+  return { patient_id, name: given[i % given.length] + ' ' + patients[i].full_name.split(' ')[1],
+    relationship: ['Sibling','Spouse','Cousin'][i % 3], phone: '+161455501' + (50 + i) };
+}

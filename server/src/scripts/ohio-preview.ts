@@ -29,3 +29,11 @@ export function contact(patient_id: number, i: number) {
   return { patient_id, name: given[i % given.length] + ' ' + patients[i].full_name.split(' ')[1],
     relationship: ['Sibling','Spouse','Cousin'][i % 3], phone: '+161455501' + (50 + i) };
 }
+
+export function coverage(patient_id: number, i: number) {
+  if (i % 6 === 5) return []; // self-pay
+  const plans = ['Buckeye Valley PPO', 'Scioto Family Health', 'Midwest Choice HMO'];
+  return [{ patient_id, provider_name: plans[i % plans.length] + ' (Demo)',
+    policy_number: 'DEMO-OH-' + patients[i].mrn, group_number: 'DEMO-' + (101 + i % 3),
+    subscriber_name: patients[i].full_name, subscriber_relationship: 'self', is_primary: true }];
+}

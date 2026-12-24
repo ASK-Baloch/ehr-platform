@@ -1,3 +1,8 @@
+import { randomBytes } from 'node:crypto';
+import { hashPassword } from '../utils/password';
+import { addDays } from '../utils/time';
+import { Role, Department, Medicine, PharmacyInventory, InventoryBatch, Prescription, PrescriptionItem,
+  Dispense, AuditLog, SecurityAlert } from '../models';
 import { Appointment, Invoice, InvoiceItem, MedicalRecord, Patient, Payment, User, Visit, Ward, sequelize } from '../models';
 import { getSetting } from '../services/settings';
 import { dayBoundsUtc, todayLocal } from '../utils/time';
@@ -33,7 +38,7 @@ async function populate() {
       }, opts);
       if (i === 4) continue;
       const visit = await Visit.create({ record_id: record.get('record_id'), doctor_user_id,
-        appointment_id: booking?.get('appointment_id'), admitted_at: time,
+        appointment_id: booking?.get('appointment_id'), admitted_at: time, created_at: time,
         ...(inpatient ? { visit_type: 'IPD', status: 'open', ward_id: ward.get('ward_id'), bed_number: String(i - 4) }
           : { visit_type: 'OPD', status: 'completed', discharged_at: at(15 + Math.floor(i / 2) * 15) }) }, opts);
       if (inpatient) continue;
@@ -47,6 +52,31 @@ async function populate() {
       if (i < 3) await Payment.create({ invoice_id, amount, payment_method: 'card',
         receipt_number: 'OH-DEMO-' + i, paid_at: at(40 + i), reference: 'Simulated payment' }, opts);
     }
+    const role = await Role.findOne({ where: { code: 'pharmacist' }, rejectOnEmpty: true, ...opts });
+    const pharmacy = await Department.create({ name: 'Pharmacy (Demo)' }, opts);
+    const pharmacist = await User.create({ username: 'demo.pharmacy', email: 'demo.pharmacy@example.org',
+      full_name: 'Lauren Ellis', password_hash: await hashPassword(randomBytes(32).toString('hex')),
+      role_id: role.get('role_id'), department_id: pharmacy.get('department_id') }, opts);
+    const medicines = await Medicine.findAll({ order: [['medicine_id', 'ASC']], limit: 2, ...opts });
+    if (medicines.length !== 2) throw Error('Missing medicine catalog');
+    for (const [i, medicine] of medicines.entries()) {
+      const medicine_id = medicine.get('medicine_id');
+      const quantity = 6 + i;
+      const stock = await PharmacyInventory.create({ medicine_id, quantity_on_hand: quantity, reorder_level: 12 }, opts);
+      const batch = await InventoryBatch.create({ inventory_id: stock.get('inventory_id'), quantity,
+        expiry_date: addDays(day, 180), batch_code: 'OH-DEMO-' + i, received_at: start }, opts);
+      const rx = await Prescription.create({ visit_id: visits[i].get('visit_id'), doctor_user_id: visits[i].get('doctor_user_id'),
+        prescribed_at: at(12), signed_at: at(13), status: 'dispensed' }, opts);
+      const item = await PrescriptionItem.create({ prescription_id: rx.get('prescription_id'), medicine_id,
+        dosage: 'Simulation only', frequency: 'Demo', quantity: 1, dispensed_quantity: 1 }, opts);
+      await Dispense.create({ prescription_item_id: item.get('prescription_item_id'), batch_id: batch.get('batch_id'),
+        pharmacist_user_id: pharmacist.get('user_id'), quantity: 1, dispensed_at: at(48 + i), created_at: at(48 + i) }, opts);
+    }
+    await AuditLog.bulkCreate(['DEMO_LOGIN_DENIED', 'DEMO_EXPORT_DENIED'].map(action => ({
+      action, entity_type: 'Simulation', success: false, details: { simulated: true },
+    })), opts);
+    await SecurityAlert.create({ rule: 'demo', severity: 'low', dedupe_key: 'ohio-preview-simulation',
+      summary: '[DEMO] Simulated access denials for staff training', details: { simulated: true } }, opts);
   });
 }
 

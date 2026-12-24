@@ -1,0 +1,25 @@
+// Synthetic Columbus-area outpatient records. Never use real contact information.
+const roster = [
+  ['Grace Mitchell', '1986-04-18', 'female'], ['Marcus Brooks', '1972-11-02', 'male'],
+  ['Elena Rivera', '1995-09-27', 'female'], ['Caleb Nguyen', '2001-07-12', 'male'],
+  ['Denise Walker', '1954-02-19', 'female'], ['Owen Sullivan', '1989-05-08', 'male'],
+  ['Maya Patel', '1991-06-23', 'female'], ['James Whitaker', '1949-10-15', 'male'],
+  ['Brianna Hayes', '2003-01-06', 'female'], ['Isaac Bennett', '1967-03-11', 'male'],
+  ['Lydia Park', '1979-08-29', 'female'], ['Daniel Morales', '1998-12-20', 'male'],
+  ['Nora Campbell', '1961-05-09', 'female'], ['Andre Coleman', '1982-10-06', 'male'],
+  ['Jasmine Ellis', '1996-02-14', 'female'], ['Ethan Price', '1974-07-30', 'male'],
+  ['Caroline Reed', '1957-12-03', 'female'], ['Noah Hassan', '2004-04-02', 'male'],
+  ['Tessa Walsh', '1988-09-13', 'female'], ['Raymond Foster', '1951-06-21', 'male'],
+  ['Avery Chen', '1999-11-08', 'non-binary'], ['Julian Ortiz', '1992-03-16', 'male'],
+  ['Simone Carter', '1984-08-04', 'female'], ['Peter Novak', '1965-01-25', 'male'],
+];
+const towns = [['Columbus','43215'], ['Dublin','43017'], ['Westerville','43081'],
+  ['Gahanna','43230'], ['Grove City','43123'], ['Hilliard','43026']];
+
+export const patients = roster.map(([full_name, date_of_birth, gender], i) => {
+  const [city, zip] = towns[i % towns.length];
+  return { full_name, date_of_birth, gender, mrn: String(90710001 + i),
+    city, zip, state: 'OH', preferred_language: 'en',
+    email: full_name.toLowerCase().replace(' ', '.') + '@example.org',
+    phone: '+161455501' + String(i).padStart(2, '0') };
+});

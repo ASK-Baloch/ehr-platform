@@ -55,3 +55,41 @@ export function clinicSchedule(patientIds: number[], doctors: number[]) {
       duration_minutes: 30, status: 'scheduled', reason: reasons[(i + slot) % reasons.length] };
   });
 }
+
+import { randomBytes } from 'node:crypto';
+import { hashPassword } from '../utils/password';
+import { Appointment, Department, EmergencyContact, MedicalRecord, Patient, PatientInsurance,
+  Role, User, sequelize } from '../models';
+
+// Run with tsx src/scripts/ohio-preview.ts --empty-demo against a fresh demo database only.
+async function loadPreview() {
+  if (process.env.NODE_ENV !== 'demo' || process.argv[2] !== '--empty-demo') {
+    throw new Error('Set NODE_ENV=demo and specify --empty-demo');
+  }
+  const password_hash = await hashPassword(randomBytes(32).toString('hex'));
+  await sequelize.transaction(async transaction => {
+    const options = { transaction };
+    await sequelize.query('LOCK TABLE patient IN SHARE ROW EXCLUSIVE MODE', options);
+    if (await Patient.count(options)) throw new Error('Preview already contains patients');
+    const role = await Role.findOne({ where: { code: 'doctor' }, ...options, rejectOnEmpty: true });
+    const department = await Department.create({ name: 'Family Medicine' }, options);
+    const doctors = await User.bulkCreate(['Rachel Monroe', 'Anthony Davis'].map((name, i) => ({
+      full_name: name, username: 'demo.doctor' + i, email: 'demo.doctor' + i + '@example.org',
+      department_id: department.get('department_id'), role_id: role.get('role_id'),
+      specialty: 'Family Medicine', password_hash, password_changed_at: new Date(),
+    })), options);
+    const rows = await Patient.bulkCreate(patients, options);
+    const ids = rows.map(row => Number(row.get('patient_id')));
+    await MedicalRecord.bulkCreate(ids.map(patient_id => ({ patient_id })), options);
+    await EmergencyContact.bulkCreate(ids.map(contact), options);
+    await PatientInsurance.bulkCreate(ids.flatMap(coverage), options);
+    await Appointment.bulkCreate(clinicSchedule(ids, doctors.map(d => Number(d.get('user_id')))), options);
+  });
+}
+
+if (require.main === module) {
+  loadPreview().then(() => console.log('Ohio preview loaded')).catch(error => {
+    console.error(error.message);
+    process.exitCode = 1;
+  }).finally(() => sequelize.close());
+}

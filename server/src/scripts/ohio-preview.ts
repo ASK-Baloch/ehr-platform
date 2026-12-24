@@ -37,3 +37,21 @@ export function coverage(patient_id: number, i: number) {
     policy_number: 'DEMO-OH-' + patients[i].mrn, group_number: 'DEMO-' + (101 + i % 3),
     subscriber_name: patients[i].full_name, subscriber_relationship: 'self', is_primary: true }];
 }
+
+import { addDays, localToUtc, todayLocal } from '../utils/time';
+
+export function clinicSchedule(patientIds: number[], doctors: number[]) {
+  const zone = 'America/New_York';
+  const now = new Date();
+  let date = todayLocal(zone);
+  const reasons = ['Annual physical', 'Follow-up visit', 'New patient consultation', 'Medication review'];
+  return patientIds.map((patient_id, i) => {
+    const slot = Math.floor(i / doctors.length) % 4;
+    if (i && !(i % (4 * doctors.length))) date = addDays(date, 1);
+    while ([0, 6].includes(new Date(date).getUTCDay()) || /-(12-25|01-01)$/.test(date)
+      || localToUtc(date, '10:00', zone) <= now) date = addDays(date, 1);
+    return { patient_id, doctor_user_id: doctors[i % doctors.length],
+      appointment_at: localToUtc(date, (10 + slot) + ':00', zone),
+      duration_minutes: 30, status: 'scheduled', reason: reasons[(i + slot) % reasons.length] };
+  });
+}
